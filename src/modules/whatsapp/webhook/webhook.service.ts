@@ -16,6 +16,7 @@ import {
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import { MutateUserService } from 'src/modules/user/mutate/mutate.service';
+import { Types } from 'mongoose';
 
 @Injectable()
 export class WhatsAppWebhookService {
@@ -79,8 +80,16 @@ export class WhatsAppWebhookService {
     contact: WebhookContact,
     metadata: WebhookMetadata,
   ) {
+    const getUser = await this.mutateUserService.findOrCreateByPhone(
+      message.from,
+      contact.profile.name,
+    );
+
+    const user = new Types.ObjectId(getUser?._id?.toString());
+
     if (message.type === 'text' && message.text) {
       await this.mutateMessageService.create({
+        user,
         provider: MessageProvider.WHATSAPP,
         status: MessageStatus.RECEIVED,
         phone: message.from,
@@ -116,6 +125,7 @@ export class WhatsAppWebhookService {
       const localPath = await this.downloadMedia(message.image.id, message.id);
 
       await this.mutateMessageService.create({
+        user,
         provider: MessageProvider.WHATSAPP,
         status: MessageStatus.RECEIVED,
         phone: message.from,

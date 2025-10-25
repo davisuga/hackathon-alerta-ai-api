@@ -1,6 +1,8 @@
+import { Types } from 'mongoose';
 import { MessageProvider, MessageStatus } from '../messages.enum';
 
 export interface IMutateMessageCreate {
+  user: Types.ObjectId;
   provider: MessageProvider;
   status: MessageStatus;
   phone: string;
