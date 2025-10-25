@@ -94,6 +94,15 @@ export class WhatsAppWebhookService {
       });
 
       await this.client.markMessageAsRead(message.id);
+
+      await this.client.sendMessage({
+        type: 'text',
+        to: message.from,
+        text: { body: 'Ok!' },
+        context: {
+          message_id: message.id,
+        },
+      });
     }
   }
 }
