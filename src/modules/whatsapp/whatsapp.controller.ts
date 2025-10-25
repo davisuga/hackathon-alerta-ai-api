@@ -1,4 +1,4 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 
 @Controller('api/whatsapp')
 export class WhatsAppController {
@@ -6,11 +6,17 @@ export class WhatsAppController {
 
   @Get('webhook')
   async metaValidation(@Query() query: any) {
-    console.log({ query });
+    console.log({ metaValidation: query });
     if ('hub.challenge' in query) {
       return query['hub.challenge'];
     } else {
       return query;
     }
+  }
+
+  @Post('webhook')
+  async webhook(@Body() body: any) {
+    console.log({ body });
+    return body;
   }
 }
