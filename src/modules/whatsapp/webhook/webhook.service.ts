@@ -13,10 +13,11 @@ import {
   MessageProvider,
   MessageStatus,
 } from 'src/modules/messages/messages.enum';
-import * as fs from 'fs/promises';
-import * as path from 'path';
 import { MutateUserService } from 'src/modules/user/mutate/mutate.service';
 import { Types } from 'mongoose';
+import { GoogleCloudStorageService } from 'src/shared/google/cloud/google-cloud-storage.service';
+import { IGoogleStorageBucket } from 'src/shared/google/cloud/google-cloud-storage.interface';
+import { Readable } from 'stream';
 
 @Injectable()
 export class WhatsAppWebhookService {
@@ -25,6 +26,7 @@ export class WhatsAppWebhookService {
   constructor(
     private mutateMessageService: MutateMessageService,
     private mutateUserService: MutateUserService,
+    private googleCloudStorageService: GoogleCloudStorageService,
   ) {
     const envVars = {
       apiToken: 'META_TOKEN',
@@ -111,7 +113,11 @@ export class WhatsAppWebhookService {
     }
 
     if (message.type === 'image' && message.image) {
-      const localPath = await this.downloadMedia(message.image.id, message.id);
+      const localPath = await this.downloadMedia(
+        message.image.id,
+        message.id,
+        user._id as Types.ObjectId,
+      );
 
       await this.mutateMessageService.create({
         user,
@@ -150,11 +156,9 @@ export class WhatsAppWebhookService {
   private async downloadMedia(
     mediaId: string,
     messageId: string,
+    userId: Types.ObjectId,
   ): Promise<string> {
     try {
-      const uploadDir = path.join(process.cwd(), 'uploads', 'whatsapp');
-      await fs.mkdir(uploadDir, { recursive: true });
-
       const mediaData = await this.client.getMedia(mediaId);
 
       const response = await fetch(mediaData.url, {
@@ -168,15 +172,50 @@ export class WhatsAppWebhookService {
       }
 
       const buffer = await response.arrayBuffer();
+      const fileBuffer = Buffer.from(buffer);
 
-      const ext = mediaData.mime_type.split('/')[1] || 'jpg';
+      const mimeType = mediaData.mime_type;
+      const ext = mimeType.split('/')[1] || 'jpg';
       const filename = `${messageId}.${ext}`;
-      const filePath = path.join(uploadDir, filename);
 
-      await fs.writeFile(filePath, Buffer.from(buffer));
+      let mediaType = 'other';
+      if (mimeType.startsWith('image/')) {
+        mediaType = 'photos';
+      } else if (mimeType.startsWith('video/')) {
+        mediaType = 'videos';
+      } else if (mimeType.startsWith('audio/')) {
+        mediaType = 'audios';
+      }
 
-      console.log(`Media saved: ${filePath}`);
-      return `/uploads/whatsapp/${filename}`;
+      const folderPath = `assets/${userId}/${mediaType}`;
+
+      const stream = new Readable();
+      stream.push(fileBuffer);
+      stream.push(null);
+
+      const multerFile: Express.Multer.File = {
+        fieldname: 'file',
+        originalname: filename,
+        encoding: '7bit',
+        mimetype: mimeType,
+        size: fileBuffer.length,
+        buffer: fileBuffer,
+        stream: stream,
+        destination: '',
+        filename: '',
+        path: '',
+      };
+
+      const uploadResult = await this.googleCloudStorageService.uploadFile(
+        folderPath,
+        filename,
+        multerFile,
+        IGoogleStorageBucket.HACKATHON_DEVS_IMPACTO,
+        false,
+      );
+
+      console.log(`Media uploaded to GCS: ${uploadResult.path}`);
+      return uploadResult.path;
     } catch (error) {
       console.error('Error downloading media:', error);
       throw error;
