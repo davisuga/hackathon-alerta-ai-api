@@ -13,6 +13,8 @@ import {
   MessageProvider,
   MessageStatus,
 } from 'src/modules/messages/messages.enum';
+import * as fs from 'fs/promises';
+import * as path from 'path';
 
 @Injectable()
 export class WhatsAppWebhookService {
@@ -51,6 +53,7 @@ export class WhatsAppWebhookService {
 
   async execute(payload: Webhook) {
     try {
+      console.log({ payload: JSON.stringify(payload) });
       const entry = payload.entry[0];
       const changes = entry.changes[0];
       const value = changes.value;
@@ -103,6 +106,65 @@ export class WhatsAppWebhookService {
           message_id: message.id,
         },
       });
+    }
+
+    if (message.type === 'image' && message.image) {
+      const localPath = await this.downloadMedia(message.image.id, message.id);
+
+      await this.mutateMessageService.create({
+        provider: MessageProvider.WHATSAPP,
+        status: MessageStatus.RECEIVED,
+        phone: message.from,
+        message: {
+          id: message.id,
+          type: message.type,
+          body: localPath,
+          timestamp: message.timestamp,
+        },
+        contact: {
+          name: contact.profile.name,
+          wa_id: contact.wa_id,
+        },
+        metadata: {
+          phone_number_id: metadata.phone_number_id,
+          display_phone_number: metadata.display_phone_number,
+        },
+      });
+
+      await this.client.markMessageAsRead(message.id);
+    }
+  }
+
+  private async downloadMedia(mediaId: string, messageId: string): Promise<string> {
+    try {
+      const uploadDir = path.join(process.cwd(), 'uploads', 'whatsapp');
+      await fs.mkdir(uploadDir, { recursive: true });
+
+      const mediaData = await this.client.getMedia(mediaId);
+
+      const response = await fetch(mediaData.url, {
+        headers: {
+          Authorization: `Bearer ${process.env.META_TOKEN}`,
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to download media: ${response.statusText}`);
+      }
+
+      const buffer = await response.arrayBuffer();
+
+      const ext = mediaData.mime_type.split('/')[1] || 'jpg';
+      const filename = `${messageId}.${ext}`;
+      const filePath = path.join(uploadDir, filename);
+
+      await fs.writeFile(filePath, Buffer.from(buffer));
+
+      console.log(`Media saved: ${filePath}`);
+      return `/uploads/whatsapp/${filename}`;
+    } catch (error) {
+      console.error('Error downloading media:', error);
+      throw error;
     }
   }
 }
