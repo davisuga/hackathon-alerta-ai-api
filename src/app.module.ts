@@ -1,8 +1,14 @@
 import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
 import { WhatsappModule } from './modules/whatsapp/whatsapp.module';
 
 @Module({
-  imports: [WhatsappModule],
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+    }),
+    WhatsappModule,
+  ],
   controllers: [],
   providers: [],
 })
