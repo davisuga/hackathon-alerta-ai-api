@@ -16,7 +16,7 @@ export class WhatsAppController {
 
   @Post('webhook')
   async webhook(@Body() body: any) {
-    console.log({ body });
+    console.log({ body: JSON.stringify(body) });
     return body;
   }
 }
