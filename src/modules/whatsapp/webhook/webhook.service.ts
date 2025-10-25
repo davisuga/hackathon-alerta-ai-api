@@ -92,6 +92,8 @@ export class WhatsAppWebhookService {
           display_phone_number: metadata.display_phone_number,
         },
       });
+
+      await this.client.markMessageAsRead(message.id);
     }
   }
 }
