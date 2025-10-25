@@ -2,6 +2,10 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
+  process.env.TZ = 'America/Sao_Paulo';
+
+  process.env.LAST_DEPLOY = new Date().toISOString();
+
   const app = await NestFactory.create(AppModule);
 
   const port = process.env.PORT || 9999;
