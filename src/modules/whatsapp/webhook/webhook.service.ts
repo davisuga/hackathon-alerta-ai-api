@@ -108,17 +108,6 @@ export class WhatsAppWebhookService {
           display_phone_number: metadata.display_phone_number,
         },
       });
-
-      await this.client.markMessageAsRead(message.id);
-
-      await this.client.sendMessage({
-        type: 'text',
-        to: message.from,
-        text: { body: 'Ok!' },
-        context: {
-          message_id: message.id,
-        },
-      });
     }
 
     if (message.type === 'image' && message.image) {
@@ -144,9 +133,18 @@ export class WhatsAppWebhookService {
           display_phone_number: metadata.display_phone_number,
         },
       });
-
-      await this.client.markMessageAsRead(message.id);
     }
+
+    await this.client.markMessageAsRead(message.id);
+
+    await this.client.sendMessage({
+      type: 'text',
+      to: message.from,
+      text: { body: 'Ok!' },
+      context: {
+        message_id: message.id,
+      },
+    });
   }
 
   private async downloadMedia(
