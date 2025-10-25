@@ -3,6 +3,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
 import { WhatsappModule } from './modules/whatsapp/whatsapp.module';
 import { UserModule } from './modules/user/user.module';
+import { HealthCheckModule } from './modules/health-check/health-check.module';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { UserModule } from './modules/user/user.module';
       },
       inject: [ConfigService],
     }),
+    HealthCheckModule,
     UserModule,
     WhatsappModule,
   ],
