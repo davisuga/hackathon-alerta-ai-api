@@ -1,8 +1,9 @@
 import { Body, Controller, Get, Post, Query } from '@nestjs/common';
+import { WhatsAppWebhookService } from './webhook/webhook.service';
 
 @Controller('api/whatsapp')
 export class WhatsAppController {
-  constructor() {}
+  constructor(private whatsAppWebhookService: WhatsAppWebhookService) {}
 
   @Get('webhook')
   async metaValidation(@Query() query: any) {
@@ -16,7 +17,6 @@ export class WhatsAppController {
 
   @Post('webhook')
   async webhook(@Body() body: any) {
-    console.log({ body: JSON.stringify(body) });
-    return body;
+    return await this.whatsAppWebhookService.execute(body);
   }
 }

@@ -1,0 +1,25 @@
+import { Injectable } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Message } from '../messages.schema';
+import { Model } from 'mongoose';
+import { IMutateMessageCreate } from './mutate.interface';
+
+@Injectable()
+export class MutateMessageService {
+  constructor(@InjectModel(Message.name) public messageModel: Model<Message>) {}
+
+  async create(body: IMutateMessageCreate) {
+    const existingMessage = await this.messageModel.findOne({
+      'message.id': body.message.id,
+    });
+
+    if (existingMessage) {
+      console.log('Message already exists:', body.message.id);
+      return existingMessage;
+    }
+
+    const newMessage = new this.messageModel(body);
+
+    return await newMessage.save();
+  }
+}

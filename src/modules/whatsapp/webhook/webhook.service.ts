@@ -1,12 +1,24 @@
-import { WABAClient, WABAErrorAPI } from 'whatsapp-business';
+import {
+  WABAClient,
+  WABAErrorAPI,
+  Webhook,
+  WebhookMessage,
+  WebhookContact,
+  WebhookMetadata,
+} from 'whatsapp-business';
 import { Injectable } from '@nestjs/common';
 import { ValidateEnvs } from 'src/shared/general';
+import { MutateMessageService } from 'src/modules/messages/mutate/mutate.service';
+import {
+  MessageProvider,
+  MessageStatus,
+} from 'src/modules/messages/messages.enum';
 
 @Injectable()
 export class WhatsAppWebhookService {
   client: WABAClient;
 
-  constructor() {
+  constructor(private mutateMessageService: MutateMessageService) {
     const envVars = {
       apiToken: 'META_TOKEN',
       accountId: 'META_ACCOUNT_ID',
@@ -34,6 +46,52 @@ export class WhatsAppWebhookService {
     } catch (err) {
       const error: WABAErrorAPI = err;
       console.error(error.message);
+    }
+  }
+
+  async execute(payload: Webhook) {
+    try {
+      const entry = payload.entry[0];
+      const changes = entry.changes[0];
+      const value = changes.value;
+
+      if (value.messages) {
+        for (const message of value.messages) {
+          await this.handleMessage(message, value.contacts[0], value.metadata);
+        }
+      }
+    } catch (error) {
+      console.error('Error processing webhook:', error);
+    }
+
+    return payload;
+  }
+
+  private async handleMessage(
+    message: WebhookMessage,
+    contact: WebhookContact,
+    metadata: WebhookMetadata,
+  ) {
+    if (message.type === 'text' && message.text) {
+      await this.mutateMessageService.create({
+        provider: MessageProvider.WHATSAPP,
+        status: MessageStatus.RECEIVED,
+        phone: message.from,
+        message: {
+          id: message.id,
+          type: message.type,
+          body: message.text.body,
+          timestamp: message.timestamp,
+        },
+        contact: {
+          name: contact.profile.name,
+          wa_id: contact.wa_id,
+        },
+        metadata: {
+          phone_number_id: metadata.phone_number_id,
+          display_phone_number: metadata.display_phone_number,
+        },
+      });
     }
   }
 }

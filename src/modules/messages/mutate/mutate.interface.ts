@@ -1,0 +1,22 @@
+import { MessageProvider, MessageStatus } from '../messages.enum';
+
+export interface IMutateMessageCreate {
+  provider: MessageProvider;
+  status: MessageStatus;
+  phone: string;
+  message: {
+    id: string;
+    type: string;
+    body: string;
+    timestamp: string;
+  };
+  contact?: {
+    name: string;
+    wa_id: string;
+  };
+  metadata?: {
+    phone_number_id: string;
+    display_phone_number: string;
+  };
+  webhook?: any;
+}
