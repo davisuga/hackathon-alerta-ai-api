@@ -1,7 +1,8 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import mongoose, { Document } from 'mongoose';
+import mongoose, { Document, Types } from 'mongoose';
 import { MongoSchemaDefault } from 'src/shared/mongo/mongo.schema';
 import { MessageProvider, MessageStatus } from './messages.enum';
+import { User } from '../user/user.schema';
 
 @Schema({
   collection: 'messages',
@@ -9,6 +10,9 @@ import { MessageProvider, MessageStatus } from './messages.enum';
   ...MongoSchemaDefault,
 })
 export class Message extends Document {
+  @Prop({ type: Types.ObjectId, ref: 'User', required: false, index: true })
+  user: Types.ObjectId | User;
+
   @Prop({
     required: true,
     enum: MessageStatus,

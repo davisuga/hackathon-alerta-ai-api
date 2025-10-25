@@ -15,12 +15,16 @@ import {
 } from 'src/modules/messages/messages.enum';
 import * as fs from 'fs/promises';
 import * as path from 'path';
+import { MutateUserService } from 'src/modules/user/mutate/mutate.service';
 
 @Injectable()
 export class WhatsAppWebhookService {
   client: WABAClient;
 
-  constructor(private mutateMessageService: MutateMessageService) {
+  constructor(
+    private mutateMessageService: MutateMessageService,
+    private mutateUserService: MutateUserService,
+  ) {
     const envVars = {
       apiToken: 'META_TOKEN',
       accountId: 'META_ACCOUNT_ID',
@@ -135,7 +139,10 @@ export class WhatsAppWebhookService {
     }
   }
 
-  private async downloadMedia(mediaId: string, messageId: string): Promise<string> {
+  private async downloadMedia(
+    mediaId: string,
+    messageId: string,
+  ): Promise<string> {
     try {
       const uploadDir = path.join(process.cwd(), 'uploads', 'whatsapp');
       await fs.mkdir(uploadDir, { recursive: true });
