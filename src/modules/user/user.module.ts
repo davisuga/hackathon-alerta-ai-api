@@ -4,7 +4,12 @@ import { MongoCollection } from 'src/shared/mongo/mongo.collection';
 import { MutateUserService } from './mutate/mutate.service';
 
 @Module({
-  imports: [MongooseModule.forFeature([MongoCollection.user])],
+  imports: [
+    MongooseModule.forFeature([
+      MongoCollection.user,
+      MongoCollection.user_profile,
+    ]),
+  ],
   controllers: [],
   providers: [MutateUserService],
   exports: [MutateUserService],
