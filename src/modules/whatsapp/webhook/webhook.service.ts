@@ -17,8 +17,11 @@ import { MutateUserService } from 'src/modules/user/mutate/mutate.service';
 import { Types } from 'mongoose';
 import { GoogleCloudStorageService } from 'src/shared/google/cloud/google-cloud-storage.service';
 import { GoogleSpeechService } from 'src/shared/google/speech/google-speech.service';
+import { GoogleTextToSpeechService } from 'src/shared/google/text-to-speech/google-text-to-speech.service';
 import { IGoogleStorageBucket } from 'src/shared/google/cloud/google-cloud-storage.interface';
 import { Readable } from 'stream';
+import { GoogleVertexAiService } from 'src/shared/google/vertex-ai/vertex-ai.service';
+import { GoogleGenAiModelsEnum } from 'src/shared/google/vertex-ai/vertex-ai.interface';
 
 @Injectable()
 export class WhatsAppWebhookService {
@@ -29,6 +32,8 @@ export class WhatsAppWebhookService {
     private mutateUserService: MutateUserService,
     private googleCloudStorageService: GoogleCloudStorageService,
     private googleSpeechService: GoogleSpeechService,
+    private googleTextToSpeechService: GoogleTextToSpeechService,
+    private googleVertexAiService: GoogleVertexAiService,
   ) {
     const envVars = {
       apiToken: 'META_TOKEN',
@@ -192,10 +197,8 @@ export class WhatsAppWebhookService {
 
       // Transcrever o áudio usando Google Speech-to-Text
       const gcsUri = `gs://${IGoogleStorageBucket.HACKATHON_DEVS_IMPACTO}/${audioPath}`;
-      const transcription = await this.googleSpeechService.transcribeAudioFromUrl(
-        gcsUri,
-        'pt-BR',
-      );
+      const transcription =
+        await this.googleSpeechService.transcribeAudioFromUrl(gcsUri, 'pt-BR');
 
       await this.mutateMessageService.create({
         user,
@@ -221,6 +224,10 @@ export class WhatsAppWebhookService {
           display_phone_number: metadata.display_phone_number,
         },
       });
+
+      // Responder com áudio
+      await this.respondWithAudio(message, transcription, user);
+      return; // Retorna aqui para não enviar a mensagem de texto padrão
     }
 
     await this.client.markMessageAsRead(message.id);
@@ -233,6 +240,100 @@ export class WhatsAppWebhookService {
         message_id: message.id,
       },
     });
+  }
+
+  private async respondWithAudio(
+    message: WebhookMessage,
+    transcription: string,
+    userId: Types.ObjectId,
+  ) {
+    try {
+      // 1. Gerar resposta com IA (Vertex AI)
+      const aiPrompt = `Você é um assistente do CAT (Centro de Apoio ao Trabalho) da Prefeitura de São Paulo.
+O usuário enviou a seguinte mensagem por áudio: "${transcription}"
+
+Responda de forma clara, objetiva e amigável em até 2 frases. Seja prestativo e profissional.`;
+
+      const aiResponse = await this.googleVertexAiService.generateContent(
+        aiPrompt,
+        GoogleGenAiModelsEnum.GEMINI_2_0_FLASH_001,
+      );
+
+      const responseText = aiResponse.candidates?.[0]?.content?.parts?.[0]?.text || 'Desculpe, não consegui processar sua mensagem.';
+
+      // 2. Converter resposta em áudio (Text-to-Speech)
+      const audioBuffer = await this.googleTextToSpeechService.synthesizeSpeech(
+        responseText,
+        'pt-BR',
+        'pt-BR-Wavenet-A',
+      );
+
+      // 3. Upload do áudio para GCS
+      const responseAudioId = `response-${message.id}`;
+      const filename = `${responseAudioId}.ogg`;
+      const folderPath = `assets/${userId}/responses`;
+
+      const stream = new Readable();
+      stream.push(audioBuffer);
+      stream.push(null);
+
+      const multerFile: Express.Multer.File = {
+        fieldname: 'file',
+        originalname: filename,
+        encoding: '7bit',
+        mimetype: 'audio/ogg',
+        size: audioBuffer.length,
+        buffer: audioBuffer,
+        stream: stream,
+        destination: '',
+        filename: '',
+        path: '',
+      };
+
+      const uploadResult = await this.googleCloudStorageService.uploadFile(
+        folderPath,
+        filename,
+        multerFile,
+        IGoogleStorageBucket.HACKATHON_DEVS_IMPACTO,
+        false, // Não usar makePublic, vamos usar signed URL
+      );
+
+      // 4. Gerar signed URL (válida por 24 horas)
+      const signedUrl = await this.googleCloudStorageService.getSignedUrl(
+        uploadResult.path,
+        IGoogleStorageBucket.HACKATHON_DEVS_IMPACTO,
+        false,
+        24 * 60 * 60 * 1000, // 24 horas
+      );
+
+      // 5. Enviar áudio via WhatsApp
+      await this.client.markMessageAsRead(message.id);
+
+      await this.client.sendMessage({
+        type: 'audio',
+        to: message.from,
+        audio: {
+          link: signedUrl,
+        },
+        context: {
+          message_id: message.id,
+        },
+      });
+
+      console.log(`Audio response sent to ${message.from}: ${responseText}`);
+    } catch (error) {
+      console.error('Error responding with audio:', error);
+
+      // Fallback: enviar resposta em texto se falhar
+      await this.client.sendMessage({
+        type: 'text',
+        to: message.from,
+        text: { body: 'Desculpe, tive um problema ao processar sua mensagem de áudio.' },
+        context: {
+          message_id: message.id,
+        },
+      });
+    }
   }
 
   private async downloadMedia(
