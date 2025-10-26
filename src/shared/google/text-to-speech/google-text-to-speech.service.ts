@@ -19,7 +19,7 @@ export class GoogleTextToSpeechService {
   async synthesizeSpeech(
     text: string,
     languageCode: string = 'pt-BR',
-    voiceName: string = 'pt-BR-Wavenet-A', // Voz feminina brasileira
+    voiceName: string = 'pt-BR-Wavenet-D', // Voz feminina brasileira
   ): Promise<Buffer> {
     try {
       const request = {

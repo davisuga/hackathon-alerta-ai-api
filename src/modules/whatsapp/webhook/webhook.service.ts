@@ -22,6 +22,7 @@ import { IGoogleStorageBucket } from 'src/shared/google/cloud/google-cloud-stora
 import { Readable } from 'stream';
 import { GoogleVertexAiService } from 'src/shared/google/vertex-ai/vertex-ai.service';
 import { GoogleGenAiModelsEnum } from 'src/shared/google/vertex-ai/vertex-ai.interface';
+import { PromptService } from './prompt.service';
 
 @Injectable()
 export class WhatsAppWebhookService {
@@ -34,6 +35,7 @@ export class WhatsAppWebhookService {
     private googleSpeechService: GoogleSpeechService,
     private googleTextToSpeechService: GoogleTextToSpeechService,
     private googleVertexAiService: GoogleVertexAiService,
+    private promptService: PromptService,
   ) {
     const envVars = {
       apiToken: 'META_TOKEN',
@@ -67,7 +69,6 @@ export class WhatsAppWebhookService {
 
   async execute(payload: Webhook) {
     try {
-      console.log({ payload: JSON.stringify(payload) });
       const entry = payload.entry[0];
       const changes = entry.changes[0];
       const value = changes.value;
@@ -226,7 +227,7 @@ export class WhatsAppWebhookService {
       });
 
       // Responder com áudio
-      await this.respondWithAudio(message, transcription, user);
+      await this.respondWithAudio(message, transcription, user, contact);
       return; // Retorna aqui para não enviar a mensagem de texto padrão
     }
 
@@ -246,36 +247,43 @@ export class WhatsAppWebhookService {
     message: WebhookMessage,
     transcription: string,
     userId: Types.ObjectId,
+    contact: WebhookContact,
   ) {
     try {
-      // 1. Gerar resposta com IA (Vertex AI)
-      const aiPrompt = `Você é um assistente do CAT (Centro de Apoio ao Trabalho) da Prefeitura de São Paulo.
-O usuário enviou a seguinte mensagem por áudio: "${transcription}"
+      // 1. Gerar resposta com IA usando streaming para ser mais rápido
+      const aiPrompt = this.promptService.getAudioResponsePrompt(
+        transcription,
+        contact.profile.name,
+      );
 
-Responda de forma clara, objetiva e amigável em até 2 frases. Seja prestativo e profissional.`;
-
-      const aiResponse = await this.googleVertexAiService.generateContent(
+      // Usar streaming para respostas mais rápidas
+      let responseText = '';
+      const aiStream = this.googleVertexAiService.generateContentStream(
         aiPrompt,
         GoogleGenAiModelsEnum.GEMINI_2_0_FLASH_001,
       );
 
-      const responseText = aiResponse.candidates?.[0]?.content?.parts?.[0]?.text || 'Desculpe, não consegui processar sua mensagem.';
+      for await (const chunk of aiStream) {
+        responseText += chunk.text;
+      }
+
+      // Fallback se não houver resposta
+      if (!responseText.trim()) {
+        responseText = this.promptService.getOffTopicRedirectPrompt();
+      }
 
       // 2. Converter resposta em áudio (Text-to-Speech)
-      const audioBuffer = await this.googleTextToSpeechService.synthesizeSpeech(
-        responseText,
-        'pt-BR',
-        'pt-BR-Wavenet-A',
-      );
+      const audioBuffer =
+        await this.googleTextToSpeechService.synthesizeSpeech(responseText);
 
       // 3. Upload do áudio para GCS
       const responseAudioId = `response-${message.id}`;
       const filename = `${responseAudioId}.ogg`;
       const folderPath = `assets/${userId}/responses`;
 
-      const stream = new Readable();
-      stream.push(audioBuffer);
-      stream.push(null);
+      const audioStream = new Readable();
+      audioStream.push(audioBuffer);
+      audioStream.push(null);
 
       const multerFile: Express.Multer.File = {
         fieldname: 'file',
@@ -284,7 +292,7 @@ Responda de forma clara, objetiva e amigável em até 2 frases. Seja prestativo 
         mimetype: 'audio/ogg',
         size: audioBuffer.length,
         buffer: audioBuffer,
-        stream: stream,
+        stream: audioStream,
         destination: '',
         filename: '',
         path: '',
@@ -328,7 +336,9 @@ Responda de forma clara, objetiva e amigável em até 2 frases. Seja prestativo 
       await this.client.sendMessage({
         type: 'text',
         to: message.from,
-        text: { body: 'Desculpe, tive um problema ao processar sua mensagem de áudio.' },
+        text: {
+          body: 'Desculpe, tive um problema ao processar sua mensagem de áudio.',
+        },
         context: {
           message_id: message.id,
         },

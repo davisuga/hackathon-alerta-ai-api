@@ -2,6 +2,7 @@ import { forwardRef, Module } from '@nestjs/common';
 
 import { WhatsAppController } from './whatsapp.controller';
 import { WhatsAppWebhookService } from './webhook/webhook.service';
+import { PromptService } from './webhook/prompt.service';
 import { MessageModule } from '../messages/message.module';
 import { GoogleCloudStorageService } from 'src/shared/google/cloud/google-cloud-storage.service';
 import { GoogleSpeechService } from 'src/shared/google/speech/google-speech.service';
@@ -14,6 +15,7 @@ import { GoogleVertexAiService } from 'src/shared/google/vertex-ai/vertex-ai.ser
   controllers: [WhatsAppController],
   providers: [
     WhatsAppWebhookService,
+    PromptService,
     GoogleCloudStorageService,
     GoogleSpeechService,
     GoogleTextToSpeechService,
