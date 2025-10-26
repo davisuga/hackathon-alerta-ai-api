@@ -69,7 +69,7 @@ export class UsersProfiles extends Document {
   race?: string;
 
   // Deficiências
-  @Prop({ type: [String], index: true })
+  @Prop({ type: [String] })
   disabilities?: string[];
 
   // Como conheceu
@@ -77,15 +77,15 @@ export class UsersProfiles extends Document {
   how_did_you_know?: string;
 
   // Programas Sociais
-  @Prop({ type: [String], index: true })
+  @Prop({ type: [String] })
   social_programs?: string[];
 
-  // Interesses (áreas de interesse)
+  // Interesses (áreas de interesse) - mantém index pois é mais usado em filtros
   @Prop({ type: [String], index: true })
   interests?: string[];
 
   // Subinteresses (competências/habilidades específicas)
-  @Prop({ type: [String], index: true })
+  @Prop({ type: [String] })
   sub_interests?: string[];
 }
 
@@ -123,6 +123,5 @@ UsersProfilesSchema.pre('findOneAndUpdate', function (next) {
 // Índices compostos para buscas otimizadas
 UsersProfilesSchema.index({ user: 1, createdAt: -1 });
 UsersProfilesSchema.index({ live_in_sao_paulo: 1, education_level: 1 });
-UsersProfilesSchema.index({ work_history: 1, interests: 1 });
-UsersProfilesSchema.index({ disabilities: 1, social_programs: 1 });
-UsersProfilesSchema.index({ gender: 1, race: 1 });
+UsersProfilesSchema.index({ work_history: 1, gender: 1 });
+UsersProfilesSchema.index({ race: 1, education_level: 1 });
