@@ -6,33 +6,29 @@ import { readFile } from 'fs/promises';
 import { Readable } from 'stream';
 import { Log, LogAction, LogType } from 'src/shared/log/log.helper';
 import { ValidateEnvs } from 'src/shared/general';
+import { GetGoogleCloudCredential, GoogleCloudCredential } from '../resouces';
 
 @Injectable()
 export class GoogleCloudStorageService {
   private storage: Storage;
 
   constructor() {
-    const envVars = {
-      credentials: 'GOOGLE_APPLICATION_CREDENTIALS',
-    };
+    const keyFilename = GetGoogleCloudCredential(
+      GoogleCloudCredential['google-credentials.json'],
+    );
 
-    const config = ValidateEnvs(envVars);
-
-    const credentials = JSON.parse(config.credentials);
-
-    this.storage = new Storage({
-      projectId: credentials.project_id,
-      credentials,
-    });
+    this.storage = new Storage(
+      keyFilename ? { keyFilename } : { projectId: 'rare-tape-466414-f4' },
+    );
   }
 
-  async onApplicationBootstrap() {
+  async onModuleInit() {
     try {
       const healt_check = await this.healthCheck();
       Log(
         LogType.INFO,
         GoogleCloudStorageService.name,
-        this.onApplicationBootstrap.name,
+        this.onModuleInit.name,
         LogAction.SUCCESS,
         { healt_check },
       );
@@ -40,7 +36,7 @@ export class GoogleCloudStorageService {
       Log(
         LogType.ERROR,
         GoogleCloudStorageService.name,
-        this.onApplicationBootstrap.name,
+        this.onModuleInit.name,
         LogAction.FAILED,
         { error },
       );

@@ -11,15 +11,8 @@ export class GoogleSpeechService {
       throw new Error('GOOGLE_APPLICATION_CREDENTIALS is required');
     }
 
-    const credentials = JSON.parse(process.env.GOOGLE_APPLICATION_CREDENTIALS);
-
-    if (!credentials.client_email) {
-      throw new Error('Invalid GOOGLE_APPLICATION_CREDENTIALS format');
-    }
-
     this.client = new SpeechClient({
-      projectId: credentials.project_id,
-      credentials,
+      keyFilename: process.env.GOOGLE_APPLICATION_CREDENTIALS,
     });
   }
 
