@@ -25,6 +25,7 @@ import { GoogleGenAiModelsEnum } from 'src/shared/google/vertex-ai/vertex-ai.int
 import { PromptService } from './prompt.service';
 import { PaginateMessageService } from 'src/modules/messages/paginate/paginate.service';
 import { SortOrder } from 'src/shared/pagination';
+import { ExtractProfileService } from 'src/modules/user/user-profile/extract/extract-profile.service';
 
 @Injectable()
 export class WhatsAppWebhookService {
@@ -39,6 +40,7 @@ export class WhatsAppWebhookService {
     private googleVertexAiService: GoogleVertexAiService,
     private promptService: PromptService,
     private paginateMessageService: PaginateMessageService,
+    private extractProfileService: ExtractProfileService,
   ) {
     const envVars = {
       apiToken: 'META_TOKEN',
@@ -269,6 +271,13 @@ export class WhatsAppWebhookService {
       const formattedHistory = this.promptService.formatConversationHistory(
         historyResult.records,
       );
+
+      // 0.1. Extrair e atualizar perfil do usuário em background
+      this.extractProfileService
+        .extractAndUpdateProfile(userId, transcription, formattedHistory)
+        .catch((err) =>
+          console.error('Profile extraction failed (non-blocking):', err),
+        );
 
       // 1. Gerar resposta com IA usando streaming para ser mais rápido
       const aiPrompt = this.promptService.getAudioResponsePrompt(

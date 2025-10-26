@@ -1,3 +1,65 @@
+export enum EducationLevel {
+  ENSINO_FUNDAMENTAL_INCOMPLETO = 'ensino_fundamental_incompleto',
+  ENSINO_FUNDAMENTAL_COMPLETO = 'ensino_fundamental_completo',
+  ENSINO_MEDIO_INCOMPLETO = 'ensino_medio_incompleto',
+  ENSINO_MEDIO_COMPLETO = 'ensino_medio_completo',
+  SUPERIOR_INCOMPLETO = 'superior_incompleto',
+  SUPERIOR_COMPLETO = 'superior_completo',
+}
+
+export enum HousingStatus {
+  TENHO_RESIDENCIA = 'tenho_residencia',
+  ESTOU_EM_SITUACAO_DE_RUA = 'estou_em_situacao_de_rua',
+}
+
+export enum WorkHistory {
+  NUNCA_TRABALHEI = 'nunca_trabalhei',
+  NAO_ESTOU_TRABALHANDO = 'nao_estou_trabalhando',
+  ESTOU_TRABALHANDO = 'estou_trabalhando',
+}
+
+export enum Gender {
+  MASCULINO = 'masculino',
+  FEMININO = 'feminino',
+  OUTRO = 'outro',
+}
+
+export enum SexualOrientation {
+  HETEROSSEXUAL = 'heterossexual',
+  LGBTQIA_PLUS = 'lgbtqia_plus',
+  PREFIRO_NAO_INFORMAR = 'prefiro_nao_informar',
+}
+
+export enum Race {
+  BRANCA = 'branca',
+  PRETA = 'preta',
+  AMARELA = 'amarela',
+  PARDA = 'parda',
+  INDIGENA = 'indigena',
+}
+
+export enum Disabilities {
+  VISUAL = 'visual',
+  AUDITIVA = 'auditiva',
+  FALA = 'fala',
+  FISICA = 'fisica',
+  INTELECTUAL = 'intelectual',
+  PSICOSSOCIAL = 'psicossocial',
+  MULTIPLA = 'multipla',
+  OUTRAS = 'outras',
+  NAO_TEM_DEFICIENCIA = 'nao_tem_deficiencia',
+}
+
+export enum SocialPrograms {
+  POT_GAE = 'pot_gae',
+  POT_ABAE = 'pot_abae',
+  BOLSA_JOVEM = 'bolsa_jovem',
+  BOLSA_TECH = 'bolsa_tech',
+  TEM_SAIDA = 'tem_saida',
+  OUTROS = 'outros',
+  NAO_ESTOU_PARTICIPANDO = 'nao_estou_participando',
+}
+
 export enum InterestCategory {
   ECONOMIA_CRIATIVA = 'economia_criativa',
   GASTRONOMIA = 'gastronomia',
