@@ -154,9 +154,12 @@ Mais informações:
   - Execução em background (não-bloqueante)
   - Extração conservadora (apenas dados claramente mencionados)
 - **Middlewares de normalização**: Remove máscaras de CPF e telefones automaticamente
-- **API REST**: Endpoint `GET /user-profile` para consulta por userId, documento ou email
+- **API REST**:
+  - `GET /user-profile` - Consulta individual por userId ou documento
+  - `GET /user-profile/paginate` - Listagem paginada com filtros
 - **Enums sincronizados**: Valores validados automaticamente via enums TypeScript
 - **Indexação otimizada**: Campos estratégicos indexados para buscas rápidas
+- **Normalização de resposta**: Helper `normalizeUserProfile()` garante estrutura consistente
 
 #### 9. Documentação Swagger (`/docs`)
 - **Swagger UI** disponível em `/docs`
@@ -431,14 +434,23 @@ $ pnpm run test:cov
 
 ### User Profile
 ```bash
-# Buscar perfil por userId
+# Buscar perfil individual por userId
 GET /user-profile?userId=<objectId>
 
-# Buscar perfil por documento (CPF ou RNE, aceita máscara)
+# Buscar perfil individual por documento (CPF ou RNE, aceita máscara)
 GET /user-profile?document=123.456.789-00
+
+# Listar perfis paginados (mais recentes primeiro)
+GET /user-profile/paginate?page=1&limit=20
+
+# Filtrar perfis paginados por documento
+GET /user-profile/paginate?documentNumber=123.456.789-00&page=1
+
+# Ordenar perfis paginados
+GET /user-profile/paginate?sort_by=name&sort_order=asc
 ```
 
-**Resposta**: Sempre retorna estrutura completa (campos não preenchidos = `null` ou `[]`)
+**Resposta individual**: Sempre retorna estrutura completa (campos não preenchidos = `null` ou `[]`)
 
 ```json
 {
@@ -459,7 +471,34 @@ GET /user-profile?document=123.456.789-00
 }
 ```
 
-Se não encontrar: `404 Not Found`
+**Resposta paginada**: Estrutura com metadados de paginação
+
+```json
+{
+  "records": [
+    {
+      "user": "507f1f77bcf86cd799439011",
+      "name": "Maria da Silva",
+      "cpf": "12345678900",
+      ...
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "pages": 5,
+    "total": 100,
+    "per_page": 20,
+    "has_next_page": true,
+    "has_prev_page": false
+  },
+  "sort": {
+    "field": "updated_at",
+    "order": "desc"
+  }
+}
+```
+
+Se não encontrar (busca individual): `404 Not Found`
 
 ### WhatsApp Webhook
 ```bash
