@@ -1,0 +1,99 @@
+/**
+ * User CATE Profile Enums
+ * Based on the registration form schema
+ */
+
+export enum DocumentType {
+  CPF = 'CPF',
+  RNE = 'RNE',
+}
+
+export enum Nationality {
+  BR = 'BR',
+  OTHER = 'OTHER',
+}
+
+export enum EducationLevel {
+  FUNDAMENTAL_INCOMPLETE = 'FUNDAMENTAL_INCOMPLETE',
+  FUNDAMENTAL_COMPLETE = 'FUNDAMENTAL_COMPLETE',
+  HIGH_SCHOOL_INCOMPLETE = 'HIGH_SCHOOL_INCOMPLETE',
+  HIGH_SCHOOL_COMPLETE = 'HIGH_SCHOOL_COMPLETE',
+  HIGHER_INCOMPLETE = 'HIGHER_INCOMPLETE',
+  HIGHER_COMPLETE = 'HIGHER_COMPLETE',
+}
+
+export enum HousingStatus {
+  HAS_RESIDENCE = 'HAS_RESIDENCE',
+  HOMELESS = 'HOMELESS',
+}
+
+export enum WorkHistory {
+  NEVER = 'NEVER',
+  NOT_WORKING = 'NOT_WORKING',
+  WORKING = 'WORKING',
+}
+
+export enum Gender {
+  MALE = 'MALE',
+  FEMALE = 'FEMALE',
+  OTHER = 'OTHER',
+}
+
+export enum SexualOrientation {
+  HETERO = 'HETERO',
+  LGBTQIA = 'LGBTQIA',
+  PREFER_NOT_TO_SAY = 'PREFER_NOT_TO_SAY',
+}
+
+export enum Race {
+  WHITE = 'WHITE',
+  BLACK = 'BLACK',
+  YELLOW = 'YELLOW',
+  BROWN = 'BROWN',
+  INDIGENOUS = 'INDIGENOUS',
+}
+
+export enum Disabilities {
+  NONE = 'NONE',
+  AUDITIVA = 'AUDITIVA',
+  SPEECH = 'SPEECH',
+  PHYSICAL = 'PHYSICAL',
+  INTELLECTUAL = 'INTELLECTUAL',
+  MULTIPLE = 'MULTIPLE',
+  PSYCHOSOCIAL = 'PSYCHOSOCIAL',
+  VISUAL = 'VISUAL',
+  OTHER = 'OTHER',
+}
+
+export enum DiscoveredVia {
+  PREFEITURA = 'PREFEITURA',
+  CATE_UNIT = 'CATE_UNIT',
+  SOCIAL = 'SOCIAL',
+  MEDIA = 'MEDIA',
+  GOV_INSTITUTIONS = 'GOV_INSTITUTIONS',
+  NGOS = 'NGOS',
+  FAMILY = 'FAMILY',
+  UNICEF = 'UNICEF',
+  MICROSOFT = 'MICROSOFT',
+  OTHER = 'OTHER',
+}
+
+export enum SocialProgram {
+  POT_GAE = 'POT_GAE',
+  POT_ABAE = 'POT_ABAE',
+  BOLSA_JOVEM = 'BOLSA_JOVEM',
+  BOLSA_TECH = 'BOLSA_TECH',
+  BOLSA_FAMILIA = 'BOLSA_FAMILIA',
+  TEM_SAIDA = 'TEM_SAIDA',
+  NONE = 'NONE',
+  OTHER = 'OTHER',
+}
+
+export enum InterestCategory {
+  CREATIVE_ECONOMY = 'CREATIVE_ECONOMY',
+  GASTRONOMY = 'GASTRONOMY',
+  MANAGEMENT_WORK = 'MANAGEMENT_WORK',
+  ENVIRONMENT = 'ENVIRONMENT',
+  HEALTH = 'HEALTH',
+  TECHNOLOGY = 'TECHNOLOGY',
+}

@@ -19,8 +19,8 @@ export class HealthCheckService {
   async execute() {
     const start = Date.now();
 
-    let result: IHealthCheckResult[] = [await this.checkMongoDB()];
-    let resultIsCache: boolean = false;
+    const result: IHealthCheckResult[] = [await this.checkMongoDB()];
+    const resultIsCache: boolean = false;
 
     const overallResponseTime = Date.now() - start;
 
