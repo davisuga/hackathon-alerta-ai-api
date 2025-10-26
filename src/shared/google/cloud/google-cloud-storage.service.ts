@@ -13,7 +13,7 @@ export class GoogleCloudStorageService {
 
   constructor() {
     const envVars = {
-      credentials: 'GOOGLE_STORAGE_APPLICATION_CREDENTIAL',
+      credentials: 'GOOGLE_APPLICATION_CREDENTIALS',
     };
 
     const config = ValidateEnvs(envVars);

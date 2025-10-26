@@ -16,6 +16,7 @@ import {
 import { MutateUserService } from 'src/modules/user/mutate/mutate.service';
 import { Types } from 'mongoose';
 import { GoogleCloudStorageService } from 'src/shared/google/cloud/google-cloud-storage.service';
+import { GoogleSpeechService } from 'src/shared/google/speech/google-speech.service';
 import { IGoogleStorageBucket } from 'src/shared/google/cloud/google-cloud-storage.interface';
 import { Readable } from 'stream';
 
@@ -27,6 +28,7 @@ export class WhatsAppWebhookService {
     private mutateMessageService: MutateMessageService,
     private mutateUserService: MutateUserService,
     private googleCloudStorageService: GoogleCloudStorageService,
+    private googleSpeechService: GoogleSpeechService,
   ) {
     const envVars = {
       apiToken: 'META_TOKEN',
@@ -188,6 +190,13 @@ export class WhatsAppWebhookService {
         user,
       );
 
+      // Transcrever o áudio usando Google Speech-to-Text
+      const gcsUri = `gs://${IGoogleStorageBucket.HACKATHON_DEVS_IMPACTO}/${audioPath}`;
+      const transcription = await this.googleSpeechService.transcribeAudioFromUrl(
+        gcsUri,
+        'pt-BR',
+      );
+
       await this.mutateMessageService.create({
         user,
         provider: MessageProvider.WHATSAPP,
@@ -196,6 +205,7 @@ export class WhatsAppWebhookService {
         message: {
           id: message.id,
           type: message.type,
+          body: transcription,
           timestamp: message.timestamp,
           media: {
             url: audioPath,
