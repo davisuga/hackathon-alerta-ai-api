@@ -281,9 +281,9 @@ export class WhatsAppWebhookService {
       let fullResponseText = '';
       let currentChunk = '';
       const DELIMITER = '|'; // Delimitador especial do prompt
-      const MIN_CHARS_PER_AUDIO = 30; // Mínimo: ~3 segundos de fala
+      const MIN_CHARS_PER_AUDIO = 1;
       const MAX_CHARS_PER_AUDIO = 200; // Máximo: ~13 segundos de fala
-      const audioPromises: Promise<void>[] = [];
+      const audioChunksToSend: string[] = [];
       let chunkIndex = 0;
 
       const aiStream = this.googleVertexAiService.generateContentStream(
@@ -301,23 +301,18 @@ export class WhatsAppWebhookService {
         if (currentChunk.includes(DELIMITER)) {
           const parts = currentChunk.split(DELIMITER);
 
-          // Enviar todos os chunks completos (exceto o último que pode estar incompleto)
+          // Coletar todos os chunks completos (exceto o último que pode estar incompleto)
           for (let i = 0; i < parts.length - 1; i++) {
             const textToSend = parts[i].trim();
             // Validar tamanho mínimo
             if (textToSend && textToSend.length >= MIN_CHARS_PER_AUDIO) {
-              const promise = this.sendAudioChunk(
-                textToSend,
-                message.from,
-                message.id,
-                userId,
-                chunkIndex++,
-              );
-              audioPromises.push(promise);
+              audioChunksToSend.push(textToSend);
             } else if (textToSend) {
               // Se for muito curto, juntar com o próximo chunk
-              currentChunk = textToSend + ' ' + parts[i + 1];
-              i++; // Pular o próximo já que juntamos
+              if (i + 1 < parts.length) {
+                currentChunk = textToSend + ' ' + parts[i + 1];
+                i++; // Pular o próximo já que juntamos
+              }
             }
           }
 
@@ -332,54 +327,41 @@ export class WhatsAppWebhookService {
             const textToSend = currentChunk.substring(0, sentenceEnd).trim();
             const remaining = currentChunk.substring(sentenceEnd).trim();
 
-            const promise = this.sendAudioChunk(
-              textToSend,
-              message.from,
-              message.id,
-              userId,
-              chunkIndex++,
-            );
-            audioPromises.push(promise);
-
+            audioChunksToSend.push(textToSend);
             currentChunk = remaining;
           }
         }
       }
 
-      // Enviar último chunk se houver
+      // Adicionar último chunk se houver
       if (currentChunk.trim()) {
-        const promise = this.sendAudioChunk(
-          currentChunk.trim(),
-          message.from,
-          message.id,
-          userId,
-          chunkIndex,
-        );
-        audioPromises.push(promise);
+        audioChunksToSend.push(currentChunk.trim());
       }
 
       // Fallback se não houver resposta
       if (!fullResponseText.trim()) {
         const fallbackText = this.promptService.getOffTopicRedirectPrompt();
+        audioChunksToSend.push(fallbackText);
+      }
+
+      // Enviar áudios SEQUENCIALMENTE para manter a ordem
+      for (const chunkText of audioChunksToSend) {
         await this.sendAudioChunk(
-          fallbackText,
+          chunkText,
           message.from,
           message.id,
           userId,
-          0,
+          chunkIndex++,
         );
       }
 
-      // Aguardar todos os áudios serem enviados
-      await Promise.all(audioPromises);
-
-      console.log(`${audioPromises.length} audio(s) sent to ${message.from}`);
+      console.log(`${audioChunksToSend.length} audio(s) sent to ${message.from}`);
 
       // Salvar resposta no banco de dados e atualizar status
       const updatedMessage = await this.mutateMessageService.updateReply(message.id, {
         type: 'audio',
         text: fullResponseText,
-        audioChunks: audioPromises.length,
+        audioChunks: audioChunksToSend.length,
         timestamp: new Date().toISOString(),
       });
 
