@@ -10,7 +10,7 @@ import {
   Disabilities,
   DiscoveredVia,
   SocialProgram,
-} from './user-cate-profile.enum';
+} from './user-cate-profile.schema';
 
 export interface IUserInterests {
   creativeEconomy?: string[];

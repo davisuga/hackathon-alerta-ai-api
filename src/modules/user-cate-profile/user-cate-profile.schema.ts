@@ -3,6 +3,17 @@ import { Document, Types } from 'mongoose';
 import { MongoSchemaDefault } from 'src/shared/mongo/mongo.schema';
 
 /** Enums alinhados ao formulário **/
+/** SUBSCHEMA: Endereço Residencial **/
+@Schema({ _id: false })
+export class Address {
+  @Prop({ required: true }) cep: string;
+  @Prop({ required: true }) street: string;
+  @Prop({ required: false }) number?: string;
+  @Prop({ required: false }) complement?: string;
+  @Prop({ required: true }) city: string;
+  @Prop({ required: true }) state: string;
+}
+const AddressSchema = SchemaFactory.createForClass(Address);
 
 export enum DocumentType {
   CPF = 'CPF',
@@ -119,6 +130,8 @@ export class UserCateProfile extends Document {
   @Prop({ type: Types.ObjectId, ref: 'User', required: true })
   userId: Types.ObjectId;
 
+  @Prop({ type: AddressSchema, required: false })
+  address?: Address;
   // Identificação básica
   @Prop({ required: true }) name: string;
   @Prop({ required: true }) email: string;
