@@ -4,6 +4,7 @@ export interface AiStreamChunk {
 
 export enum GoogleGenAiModelsEnum {
   GEMINI_2_0_FLASH_001 = 'GEMINI_2_0_FLASH_001',
+  GEMINI_2_5_FLASH = 'GEMINI_2_5_FLASH',
   GEMINI_2_5_PRO = 'GEMINI_2_5_PRO',
   DEEPSEEK_R1_0528_MAAS = 'DEEPSEEK_R1_0528_MAAS',
   META_LLAMA_4_MAVERICK_17B_128E_INSTRUCT_MAAS = 'META_LLAMA_4_MAVERICK_17B_128E_INSTRUCT_MAAS',
@@ -22,6 +23,12 @@ export const GoogleGenAiModels: Record<
 > = {
   [GoogleGenAiModelsEnum.GEMINI_2_0_FLASH_001]: {
     model: 'gemini-2.0-flash-001',
+    location: 'us-central1',
+    project: 'rare-tape-466414-f4',
+    vertexai: true,
+  },
+  [GoogleGenAiModelsEnum.GEMINI_2_5_FLASH]: {
+    model: 'gemini-2.5-flash',
     location: 'us-central1',
     project: 'rare-tape-466414-f4',
     vertexai: true,

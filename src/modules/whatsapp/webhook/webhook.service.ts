@@ -161,6 +161,16 @@ export class WhatsAppWebhookService {
           display_phone_number: metadata.display_phone_number,
         },
       });
+
+      // Responder com análise de imagem (Gemini)
+      await this.respondWithImage(
+        message,
+        contact,
+        imagePath,
+        mediaData.mime_type,
+        message.image.caption,
+      );
+      return;
     }
 
     if (message.type === 'video' && message.video) {
@@ -250,6 +260,133 @@ export class WhatsAppWebhookService {
         message_id: message.id,
       },
     });
+  }
+
+  private async respondWithImage(
+    message: WebhookMessage,
+    contact: WebhookContact,
+    gcsPath: string,
+    mimeType: string,
+    caption?: string,
+  ) {
+    try {
+      // 0. Buscar histórico de conversa (últimas 5 mensagens respondidas)
+      const historyResult = await this.paginateMessageService.execute({
+        phone: message.from,
+        status: [MessageStatus.ANSWERED],
+        limit: 5,
+        sort_by: 'created_at',
+        sort_order: SortOrder.desc,
+        page: 1,
+      });
+      const formattedHistory = this.promptService.formatConversationHistory(
+        historyResult.records,
+      );
+
+      // 1. Montar prompt específico para imagem
+      const aiPrompt = this.promptService.getImageResponsePrompt(
+        caption,
+        contact.profile.name,
+        formattedHistory,
+      );
+
+      // 2. Baixar imagem via Signed URL e enviar como inlineData (base64)
+      const signedUrl = await this.googleCloudStorageService.getSignedUrl(
+        gcsPath,
+        IGoogleStorageBucket.HACKATHON_DEVS_IMPACTO,
+        false,
+        60 * 60 * 1000,
+      );
+
+      const imgRes = await fetch(signedUrl);
+      if (!imgRes.ok) throw new Error('Failed to fetch image signed URL');
+      const imgBuffer = Buffer.from(await imgRes.arrayBuffer());
+      const base64ImageFile = imgBuffer.toString('base64');
+
+
+      const parts = [
+        { inlineData: { mimeType, data: base64ImageFile } },
+        { text: aiPrompt },
+      ];
+
+      const result = await this.googleVertexAiService.generateMultimodalContent(
+        parts,
+        GoogleGenAiModelsEnum.GEMINI_2_5_FLASH,
+      );
+
+      // 3. Extrair texto da resposta
+      const fullText = this.extractTextFromGenAIResponse(result) || '';
+
+      await this.client.markMessageAsRead(message.id);
+
+      // 4. Enviar mensagens de texto (suportando separação por |)
+      const segments = fullText
+        .split('|')
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      if (segments.length === 0) {
+        const fallbackText = this.promptService.getOffTopicRedirectPrompt();
+        await this.sendTextMessage(fallbackText, message.from, message.id);
+      } else {
+        for (const seg of segments) {
+          await this.sendTextMessage(seg, message.from, message.id);
+        }
+      }
+
+      // 5. Persistir resposta
+      const updatedMessage = await this.mutateMessageService.updateReply(
+        message.id,
+        {
+          type: 'text',
+          text: fullText,
+          timestamp: new Date().toISOString(),
+        },
+      );
+
+      if (updatedMessage) {
+        updatedMessage.status = MessageStatus.ANSWERED;
+        await updatedMessage.save();
+      }
+    } catch (error) {
+      console.error('Error responding with image:', error);
+
+      // Fallback
+      await this.client.sendMessage({
+        type: 'text',
+        to: message.from,
+        text: {
+          body:
+            'Recebi sua imagem! Tive um problema ao analisar agora, mas posso te ajudar com vagas e cursos. Me conta: em qual área você tem interesse?',
+        },
+        context: {
+          message_id: message.id,
+        },
+      });
+    }
+  }
+
+  private extractTextFromGenAIResponse(result: any): string | undefined {
+    try {
+      // Prefer SDK helper if present
+      const maybeTextFn = result?.response?.text;
+      if (typeof maybeTextFn === 'function') {
+        const t = result.response.text();
+        if (t && typeof t === 'string' && t.trim()) return t;
+      }
+
+      // Handle both shapes: result.response.candidates or top-level candidates
+      const candidates = result?.response?.candidates || result?.candidates;
+      if (!candidates || candidates.length === 0) return undefined;
+      const parts = candidates[0]?.content?.parts || [];
+      const text = parts
+        .map((p: any) => (typeof p === 'string' ? p : p?.text))
+        .filter((t: any) => typeof t === 'string' && t.length > 0)
+        .join('');
+      return text || undefined;
+    } catch (e) {
+      return undefined;
+    }
   }
 
   private async respondWithAudio(

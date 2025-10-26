@@ -191,6 +191,36 @@ RESPOSTA (em texto simples com | para separação):`;
   }
 
   /**
+   * Gera prompt para resposta a uma imagem (foto/documento/print)
+   */
+  getImageResponsePrompt(
+    caption?: string,
+    userName?: string,
+    conversationHistory?: string,
+  ): string {
+    const historyContext = conversationHistory
+      ? `\nHISTÓRICO DA CONVERSA (últimas mensagens):\n${conversationHistory}\n`
+      : '';
+
+    const captionText = caption ? `\nLEGENDA INFORMADA PELA USUÁRIA: "${caption}"\n` : '';
+
+    return `${this.baseContext}
+
+CONTEXTO: A usuária enviou uma IMAGEM (pode ser foto, documento ou print).${historyContext}${captionText}
+
+INSTRUÇÕES:
+- Descreva brevemente o que a imagem aparenta mostrar (1 frase)
+- Recuse-se a interpretar imagens inapropriadas ou fora do contexto
+- Se for currículo, comente 2 melhorias objetivas (clareza, dados essenciais)
+- Se for documento/print, explique como isso se relaciona com emprego/cursos do CATe
+- Faça 1 pergunta útil para avançar (ex.: área, região, disponibilidade)
+- Seja acolhedora e direta; evite suposições sensíveis
+- IMPORTANTE: use o caractere | (pipe) para separar em múltiplas mensagens curtas
+
+RESPOSTA (em texto simples, com | para separação):`;
+  }
+
+  /**
    * Gera prompt para triagem inicial
    */
   getInitialTriagePrompt(): string {
@@ -262,21 +292,6 @@ INSTRUÇÕES:
 RESPOSTA (em texto simples, sem formatação):`;
   }
 
-  /**
-   * Valida se a mensagem está dentro do contexto permitido
-   */
-  isOnTopic(message: string): boolean {
-    const keywords = [
-      'vaga', 'emprego', 'trabalho', 'trabalhar', 'cat', 'curso', 'capacitação',
-      'treinamento', 'carteira', 'salário', 'horário', 'região', 'currículo',
-      'experiência', 'filho', 'filhos', 'mãe', 'cuidadora', 'flexível',
-      'meio período', 'integral', 'cadastro', 'inscrição', 'oportunidade',
-      'ajuda', 'ajudar', 'oi', 'olá', 'bom dia', 'boa tarde', 'boa noite',
-    ];
-
-    const messageLower = message.toLowerCase();
-    return keywords.some(keyword => messageLower.includes(keyword));
-  }
 
   /**
    * Gera prompt de saudação personalizada

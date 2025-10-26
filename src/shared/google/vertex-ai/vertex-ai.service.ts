@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { GoogleGenAI } from '@google/genai';
+import { GoogleGenAI, Part } from '@google/genai';
 import {
   AiStreamChunk,
   GoogleGenAiModels,
@@ -94,6 +94,29 @@ export class GoogleVertexAiService {
     return await client.models.generateContent({
       model: modelChosed.model,
       contents: prompt,
+    });
+  }
+
+  /**
+   * Multimodal: accepts Gemini parts (e.g., text + image fileData)
+   * Example part: { fileData: { fileUri: 'gs://bucket/key', mimeType: 'image/jpeg' } }
+   */
+  async generateMultimodalContent(
+    parts: Part[],
+    currentModel: GoogleGenAiModelsEnum,
+  ) {
+    const modelChosed = GoogleGenAiModels[currentModel];
+
+    const client = new GoogleGenAI({
+      location: modelChosed.location,
+      project: modelChosed.project,
+      vertexai: true,
+    });
+
+    // Align with requested example: pass parts directly as contents
+    return await client.models.generateContent({
+      model: modelChosed.model,
+      contents: parts,
     });
   }
 }
