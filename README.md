@@ -130,6 +130,24 @@ Mais informações:
 - Criação de planos de ação priorizados
 - Sistema de delimitador `|` para quebra inteligente de mensagens
 - Respostas em áudio e texto otimizadas
+- **Coleta de perfil conversacional**: Perguntas naturais e graduais para extrair informações
+
+#### 8. Perfil de Usuário (`src/modules/user/user-profile`)
+- **Schema completo** com todos os campos do formulário CATe:
+  - Dados pessoais (nome, email, telefone, CPF/RNE)
+  - Endereço completo (CEP, rua, número, complemento, cidade, estado)
+  - Informações demográficas (data de nascimento, nacionalidade, renda)
+  - Educação e trabalho (escolaridade, histórico de trabalho, mora em SP)
+  - Perfil (gênero, orientação sexual, raça)
+  - Acessibilidade (deficiências)
+  - Programas sociais participando
+  - Interesses e competências (6 categorias com subcategorias)
+  - Completude do perfil (0-100%)
+- **Extração inteligente via IA**: Sistema automático que identifica e extrai dados do perfil durante conversas
+- **Middlewares de normalização**: Remove máscaras de CPF e telefones automaticamente
+- **API REST**: Endpoint `GET /user-profile` para consulta por userId, documento ou email
+- **Enums sincronizados**: Valores validados automaticamente via enums TypeScript
+- **Indexação otimizada**: Campos estratégicos indexados para buscas rápidas
 
 ## 🔐 Variáveis de Ambiente
 
@@ -241,6 +259,62 @@ A aplicação cria automaticamente o arquivo de credenciais do Google Cloud a pa
 }
 ```
 
+### Collection: `users_profiles`
+```typescript
+{
+  user: ObjectId,              // Ref para users
+
+  // Dados Pessoais
+  name: 'Maria da Silva',
+  email: 'maria@email.com',
+  phone: '11999999999',        // Sem máscara
+  phone_secondary: '1133334444',
+  cpf: '12345678900',          // Sem máscara
+  rne: null,
+  document_type: 'cpf',        // 'cpf' | 'rne'
+  birth_date: Date,
+
+  // Endereço
+  address: {
+    cep: '01234567',
+    street: 'Rua Exemplo',
+    number: '123',
+    complement: 'Apto 45',
+    city: 'São Paulo',
+    state: 'SP'
+  },
+
+  // Informações Demográficas
+  nationality: 'brasileira',
+  monthly_income: 2000,
+  live_in_sao_paulo: true,
+
+  // Educação e Trabalho
+  education_level: 'ensino_medio_completo',
+  housing_status: 'tenho_residencia',
+  work_history: 'nao_estou_trabalhando',
+
+  // Perfil
+  gender: 'feminino',
+  sexual_orientation: 'heterossexual',
+  race: 'parda',
+
+  // Acessibilidade
+  disabilities: ['visual'],    // Array
+
+  // Origem e Programas
+  how_did_you_know: 'redes_sociais',
+  social_programs: ['bolsa_familia'],  // Array
+
+  // Interesses
+  interests: ['gastronomia', 'saude_bem_estar'],  // Array
+  sub_interests: ['confeitaria_panificacao', 'cuidadores'],  // Array
+
+  // Completude
+  profile_completeness: 75     // 0-100%
+}
+```
+
 ## 🛠️ Funcionalidades Implementadas
 
 ### Core do WhatsApp
@@ -256,31 +330,40 @@ A aplicação cria automaticamente o arquivo de credenciais do Google Cloud a pa
 ### Inteligência Artificial (Mainha)
 - ✅ **Assistente virtual especializada para mães**
 - ✅ **Transcrição automática de áudios** (Speech-to-Text)
-- ✅ **Geração de respostas contextuais** (Vertex AI - Gemini)
-- ✅ **Síntese de voz em português brasileiro** (Text-to-Speech)
+- ✅ **Geração de respostas contextuais** (Vertex AI - Gemini 2.0 Flash)
+- ✅ **Síntese de voz em português brasileiro** (Text-to-Speech, voz feminina Wavenet)
 - ✅ **Sistema de streaming** para respostas rápidas
 - ✅ **Quebra inteligente de mensagens** com delimitador `|`
 - ✅ **Respostas em múltiplos áudios curtos** (até 13 segundos)
 - ✅ **Envio sequencial de áudios** para garantir ordem correta
-- ✅ **Respostas em múltiplas mensagens de texto**
+- ✅ **Respostas em múltiplas mensagens de texto** (também com delimitador)
 - ✅ **Prompts especializados** focados em CRAS, CATe, CEI, benefícios
 - ✅ **Criação de planos de ação priorizados**
 - ✅ **Memória de conversa** usando últimas 5 mensagens para contexto
+- ✅ **Extração automática de perfil** durante conversas via IA
+- ✅ **Coleta conversacional e inclusiva** (adaptada para baixa alfabetização)
 
 ### Persistência e Dados
 - ✅ Gerenciamento automático de usuários por telefone
 - ✅ Histórico completo de mensagens no MongoDB
 - ✅ **Salvamento automático de respostas da IA**
+- ✅ **Sistema completo de perfis de usuário**:
+  - Todos os campos do formulário CATe
+  - Extração inteligente via IA em background
+  - Normalização automática (remove máscaras)
+  - API REST para consulta de perfis
 - ✅ Índices otimizados para performance
 - ✅ Validação automática de variáveis de ambiente
 - ✅ Prevenção de duplicatas
+- ✅ **Enums TypeScript sincronizados** com valores do banco
 
 ### Infraestrutura Google Cloud
 - ✅ Integração com Google Cloud Storage
 - ✅ Integração com Google Speech-to-Text
 - ✅ Integração com Google Text-to-Speech
 - ✅ Integração com Google Vertex AI
-- ✅ Sistema de Signed URLs para segurança
+- ✅ Sistema de Signed URLs para segurança (24h de validade)
+- ✅ Upload organizado por usuário e tipo de mídia
 
 ## 📦 Instalação
 
@@ -311,26 +394,66 @@ $ pnpm run test:e2e
 $ pnpm run test:cov
 ```
 
+## 🔌 API Endpoints
+
+### User Profile
+```bash
+# Buscar perfil por userId
+GET /user-profile?userId=<objectId>
+
+# Buscar perfil por documento (CPF ou RNE, aceita máscara)
+GET /user-profile?document=123.456.789-00
+
+# Buscar perfil por email
+GET /user-profile?email=usuario@email.com
+```
+
+**Resposta**: Sempre retorna estrutura completa (campos não preenchidos = `null` ou `[]`)
+
+```json
+{
+  "user": "507f1f77bcf86cd799439011",
+  "name": "Maria da Silva",
+  "email": "maria@email.com",
+  "phone": "11999999999",
+  "cpf": "12345678900",
+  "address": {
+    "cep": "01234567",
+    "street": "Rua Exemplo",
+    "city": "São Paulo",
+    "state": "SP"
+  },
+  "education_level": "ensino_medio_completo",
+  "interests": ["gastronomia"],
+  "profile_completeness": 75
+}
+```
+
+Se não encontrar: `404 Not Found`
+
 ## 📝 Próximos Passos
 
 ### Melhorias da Mainha
 - [ ] Integração com APIs reais do CRAS para localizar unidades próximas
 - [ ] Integração com API do CATe para buscar vagas em tempo real
 - [ ] Sistema de follow-up automatizado (lembrar a mãe dos próximos passos)
-- [ ] Detecção de contexto avançada (identificar automaticamente se tem filhos)
+- [ ] Cálculo automático de completude do perfil (profile_completeness)
 - [ ] Multimodalidade (analisar fotos de documentos enviados)
+- [ ] Validação de CEP e preenchimento automático de endereço
 
 ### Dashboard e Gestão
 - [ ] Dashboard para gestores do CRAS e CATe
 - [ ] Relatórios de atendimento e conversões
 - [ ] Analytics de barreiras mais comuns
 - [ ] Métricas de impacto social
+- [ ] Exportação de perfis completos para CATe
 
 ### Expansão
 - [ ] Notificações proativas sobre novas vagas
 - [ ] Sistema de agendamento de atendimento presencial
 - [ ] Integração com outros benefícios municipais
 - [ ] Chatbot multilíngue (espanhol para imigrantes)
+- [ ] Endpoint POST/PUT para atualização manual de perfis
 
 ## 📄 Licença
 
