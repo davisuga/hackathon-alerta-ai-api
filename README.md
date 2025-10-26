@@ -1,12 +1,40 @@
-# Alerta AI - API
+# Mainha - Assistente Virtual para Mães
 
 ## 📋 Descrição
 
-API Backend para assistente inteligente de WhatsApp destinado a facilitar a triagem de vagas de emprego no CAT (Centro de Apoio ao Trabalho) da Prefeitura de São Paulo.
+**Mainha** é uma assistente virtual via WhatsApp que apoia mães da Prefeitura de São Paulo a superarem as barreiras para conseguir trabalho.
 
-O objetivo é simplificar e agilizar o atendimento aos cidadãos que buscam oportunidades de trabalho através do WhatsApp, utilizando Inteligência Artificial para melhorar a experiência e eficiência do processo de triagem.
+### O Problema Real
 
-Mais informações sobre o CATE: https://cate.prefeitura.sp.gov.br/o-cate/
+Mães, especialmente de baixa renda com filhos pequenos, enfrentam uma "parede dupla":
+
+1. **A Barreira do Cuidado**: Não têm com quem deixar os filhos. Têm direito a creches (CEI) ou Bolsa Creche, mas o processo de inscrição no CRAS é confuso e demorado.
+
+2. **A Barreira da Oportunidade**: Não sabem onde encontrar vagas compatíveis (meio-período, perto de casa) ou como se qualificar. Não conhecem o CATe (Centro de Apoio ao Trabalho) gratuito.
+
+3. **A Barreira da Sobrevivência**: Não conhecem outros benefícios de suporte (Leve Leite, Bolsa Família) que dariam o "fôlego" financeiro para procurar emprego.
+
+**O problema central**: Todos esses serviços públicos (CRAS, CATe, CEI, Leve Leite) existem, mas estão espalhados. A mãe se sente perdida e intimidada pela burocracia.
+
+### A Solução
+
+**Mainha** não é um simples "tira-dúvidas". Ela é uma **organizadora** que:
+- ✅ **Escuta** a situação real da mãe
+- ✅ **Entende** a causa raiz do problema
+- ✅ **Prioriza** e cria um **Plano de Ação** passo a passo
+- ✅ **Conecta** com os serviços certos (CRAS → Benefícios → CATe)
+
+### Exemplo de Conversa
+
+**Mãe**: "Oi, eu tô desempregada e tenho um filho de 2 anos. Não consigo vaga na creche."
+
+**Mainha**: "Entendido, querida! Vamos resolver isso juntas. | Para você poder trabalhar tranquila, a prioridade número 1 é garantir o cuidado do seu filho. | Aqui está o seu plano:
+
+**PASSO 1**: Garantir a Creche. Você tem direito ao benefício Primeira Infância (Bolsa Creche). Vá ao CRAS mais próximo para se inscrever. | **PASSO 2**: Atualizar seu CadÚnico no CRAS para receber Leve Leite e Bolsa Família. | **PASSO 3**: Com a creche resolvida, vamos focar no trabalho. O CATe tem vagas de meio-período perto da sua casa."
+
+Mais informações:
+- [CRAS - Centro de Referência de Assistência Social](https://www.prefeitura.sp.gov.br/cidade/secretarias/assistencia_social/cras/)
+- [CATe - Centro de Apoio ao Trabalho](https://cate.prefeitura.sp.gov.br/o-cate/)
 
 ## 🚀 Tecnologias
 
@@ -80,7 +108,7 @@ Mais informações sobre o CATE: https://cate.prefeitura.sp.gov.br/o-cate/
 #### 6. Google Vertex AI (`src/shared/google/vertex-ai`)
 - Integração com modelos de IA Generativa via Vertex AI
 - Modelos disponíveis:
-  - **Gemini 2.0 Flash**: Modelo rápido e eficiente
+  - **Gemini 2.0 Flash**: Modelo rápido e eficiente (usado pela Mainha)
   - **Gemini 2.5 Pro**: Modelo avançado com maior capacidade
   - **DeepSeek R1**: Modelo de raciocínio avançado
   - **Meta Llama 4 Maverick**: Modelo open-source da Meta
@@ -89,6 +117,19 @@ Mais informações sobre o CATE: https://cate.prefeitura.sp.gov.br/o-cate/
   - `generateContentStream()`: Streaming de respostas em tempo real
 - Configuração automática via service account
 - Health check na inicialização
+
+#### 7. Sistema de Prompts Especializados (`src/modules/whatsapp/webhook/prompt.service`)
+- **Mainha**: Assistente focada em mães e suas necessidades
+- Conhecimento sobre:
+  - CRAS (Centros de Referência de Assistência Social)
+  - CATe (Centro de Apoio ao Trabalho)
+  - CEI (Centros de Educação Infantil - creches)
+  - Bolsa Creche / Primeira Infância
+  - Programa Leve Leite
+  - Bolsa Família e CadÚnico
+- Criação de planos de ação priorizados
+- Sistema de delimitador `|` para quebra inteligente de mensagens
+- Respostas em áudio e texto otimizadas
 
 ## 🔐 Variáveis de Ambiente
 
@@ -202,22 +243,42 @@ A aplicação cria automaticamente o arquivo de credenciais do Google Cloud a pa
 
 ## 🛠️ Funcionalidades Implementadas
 
+### Core do WhatsApp
 - ✅ Webhook do WhatsApp Business configurado e tipado
-- ✅ Processamento de mensagens de texto
+- ✅ Processamento de mensagens de texto com IA
+- ✅ Processamento de mensagens de áudio com IA
 - ✅ Upload de imagens para Google Cloud Storage
 - ✅ Upload de vídeos para Google Cloud Storage
 - ✅ Upload de áudios para Google Cloud Storage
-- ✅ **Transcrição automática de áudios** (Speech-to-Text)
 - ✅ Suporte a captions em imagens e vídeos
 - ✅ Organização de mídias por usuário e tipo
+
+### Inteligência Artificial (Mainha)
+- ✅ **Assistente virtual especializada para mães**
+- ✅ **Transcrição automática de áudios** (Speech-to-Text)
+- ✅ **Geração de respostas contextuais** (Vertex AI - Gemini)
+- ✅ **Síntese de voz em português brasileiro** (Text-to-Speech)
+- ✅ **Sistema de streaming** para respostas rápidas
+- ✅ **Quebra inteligente de mensagens** com delimitador `|`
+- ✅ **Respostas em múltiplos áudios curtos** (3-13 segundos)
+- ✅ **Respostas em múltiplas mensagens de texto**
+- ✅ **Prompts especializados** focados em CRAS, CATe, CEI, benefícios
+- ✅ **Criação de planos de ação priorizados**
+
+### Persistência e Dados
 - ✅ Gerenciamento automático de usuários por telefone
 - ✅ Histórico completo de mensagens no MongoDB
+- ✅ **Salvamento automático de respostas da IA**
 - ✅ Índices otimizados para performance
 - ✅ Validação automática de variáveis de ambiente
 - ✅ Prevenção de duplicatas
+
+### Infraestrutura Google Cloud
 - ✅ Integração com Google Cloud Storage
 - ✅ Integração com Google Speech-to-Text
-- ✅ Respostas automáticas
+- ✅ Integração com Google Text-to-Speech
+- ✅ Integração com Google Vertex AI
+- ✅ Sistema de Signed URLs para segurança
 
 ## 📦 Instalação
 
@@ -250,13 +311,24 @@ $ pnpm run test:cov
 
 ## 📝 Próximos Passos
 
-- [ ] Integração com IA (OpenAI/Gemini) para análise de mensagens
-- [ ] Extração de informações de currículos (texto + imagens)
-- [ ] Matching inteligente com vagas do CAT
-- [ ] Fluxo conversacional completo
-- [ ] Dashboard para gestão de atendimentos
-- [ ] Relatórios e analytics
-- [ ] Notificações proativas sobre vagas
+### Melhorias da Mainha
+- [ ] Integração com APIs reais do CRAS para localizar unidades próximas
+- [ ] Integração com API do CATe para buscar vagas em tempo real
+- [ ] Sistema de follow-up automatizado (lembrar a mãe dos próximos passos)
+- [ ] Detecção de contexto avançada (identificar automaticamente se tem filhos)
+- [ ] Multimodalidade (analisar fotos de documentos enviados)
+
+### Dashboard e Gestão
+- [ ] Dashboard para gestores do CRAS e CATe
+- [ ] Relatórios de atendimento e conversões
+- [ ] Analytics de barreiras mais comuns
+- [ ] Métricas de impacto social
+
+### Expansão
+- [ ] Notificações proativas sobre novas vagas
+- [ ] Sistema de agendamento de atendimento presencial
+- [ ] Integração com outros benefícios municipais
+- [ ] Chatbot multilíngue (espanhol para imigrantes)
 
 ## 📄 Licença
 
