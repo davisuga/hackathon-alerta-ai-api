@@ -260,10 +260,12 @@ A aplicação cria automaticamente o arquivo de credenciais do Google Cloud a pa
 - ✅ **Síntese de voz em português brasileiro** (Text-to-Speech)
 - ✅ **Sistema de streaming** para respostas rápidas
 - ✅ **Quebra inteligente de mensagens** com delimitador `|`
-- ✅ **Respostas em múltiplos áudios curtos** (3-13 segundos)
+- ✅ **Respostas em múltiplos áudios curtos** (até 13 segundos)
+- ✅ **Envio sequencial de áudios** para garantir ordem correta
 - ✅ **Respostas em múltiplas mensagens de texto**
 - ✅ **Prompts especializados** focados em CRAS, CATe, CEI, benefícios
 - ✅ **Criação de planos de ação priorizados**
+- ✅ **Memória de conversa** usando últimas 5 mensagens para contexto
 
 ### Persistência e Dados
 - ✅ Gerenciamento automático de usuários por telefone
