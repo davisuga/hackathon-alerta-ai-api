@@ -56,6 +56,7 @@ export class PaginateUserProfileService {
       const [records, total] = await Promise.all([
         this.userProfileModel
           .find(filters.query, null, { lean: true })
+          .populate('user')
           .sort(sortObject)
           .skip(skip)
           .limit(limit)

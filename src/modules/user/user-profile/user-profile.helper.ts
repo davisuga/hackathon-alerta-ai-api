@@ -2,6 +2,7 @@ import { UsersProfiles } from './user-profile.schema';
 
 export function normalizeUserProfile(profile: UsersProfiles) {
   return {
+    ...profile,
     user: profile.user ?? null,
     name: profile.name ?? null,
     email: profile.email ?? null,
