@@ -1,4 +1,8 @@
 import { Message, MessageSchema } from 'src/modules/messages/messages.schema';
+import {
+  UsersProfiles,
+  UsersProfilesSchema,
+} from 'src/modules/user/user-profile/user-profile.schema';
 import { User, UserSchema } from 'src/modules/user/user.schema';
 import {
   RecommendedJob,
@@ -12,4 +16,5 @@ export const MongoCollection = {
     name: RecommendedJob.name,
     schema: RecommendedJobSchema,
   },
+  user_profile: { name: UsersProfiles.name, schema: UsersProfilesSchema },
 };

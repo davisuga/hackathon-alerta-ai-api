@@ -4,7 +4,6 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { ScheduleModule } from '@nestjs/schedule';
 import { WhatsappModule } from './modules/whatsapp/whatsapp.module';
 import { UserModule } from './modules/user/user.module';
-import { UserCateProfileModule } from './modules/user-cate-profile/user-cate-profile.module';
 import { HealthCheckModule } from './modules/health-check/health-check.module';
 import { RecommendedJobsModule } from './modules/recommended-jobs/recommended-jobs.module';
 
@@ -30,7 +29,6 @@ import { RecommendedJobsModule } from './modules/recommended-jobs/recommended-jo
     ScheduleModule.forRoot(),
     HealthCheckModule,
     UserModule,
-    UserCateProfileModule,
     WhatsappModule,
     RecommendedJobsModule,
   ],
