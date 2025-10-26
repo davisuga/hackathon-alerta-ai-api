@@ -15,6 +15,7 @@ Mais informações sobre o CATE: https://cate.prefeitura.sp.gov.br/o-cate/
 - **WhatsApp Business API**: `whatsapp-business` library
 - **Cloud Storage**: Google Cloud Storage
 - **Speech-to-Text**: Google Cloud Speech-to-Text
+- **IA Generativa**: Google Vertex AI (Gemini 2.0, Gemini 2.5, DeepSeek, Llama)
 - **Validação**: Validação automática de variáveis de ambiente
 
 ## 🏗️ Arquitetura
@@ -76,6 +77,19 @@ Mais informações sobre o CATE: https://cate.prefeitura.sp.gov.br/o-cate/
 - Pontuação automática habilitada
 - Integração direta com webhook de áudio
 
+#### 6. Google Vertex AI (`src/shared/google/vertex-ai`)
+- Integração com modelos de IA Generativa via Vertex AI
+- Modelos disponíveis:
+  - **Gemini 2.0 Flash**: Modelo rápido e eficiente
+  - **Gemini 2.5 Pro**: Modelo avançado com maior capacidade
+  - **DeepSeek R1**: Modelo de raciocínio avançado
+  - **Meta Llama 4 Maverick**: Modelo open-source da Meta
+- Métodos:
+  - `generateContent()`: Geração síncrona de conteúdo
+  - `generateContentStream()`: Streaming de respostas em tempo real
+- Configuração automática via service account
+- Health check na inicialização
+
 ## 🔐 Variáveis de Ambiente
 
 ```bash
@@ -88,9 +102,32 @@ META_TEST_NUMBER=<numero_de_teste>
 # MongoDB
 MONGODB_URI=<connection_string>
 
-# Google Cloud (JSON minificado)
-GOOGLE_APPLICATION_CREDENTIALS={"type":"service_account","project_id":"...","private_key":"...","client_email":"..."}
+# Google Cloud Credentials (JSON minificado)
+# O arquivo será criado automaticamente em resources/google-credentials.json na inicialização
+GOOGLE_APPLICATION_CREDENTIALS_JSON={"type":"service_account","project_id":"...","private_key":"...","client_email":"..."}
 ```
+
+### Configuração das Credenciais do Google Cloud
+
+A aplicação cria automaticamente o arquivo de credenciais do Google Cloud a partir da variável de ambiente `GOOGLE_APPLICATION_CREDENTIALS_JSON` durante a inicialização em [main.ts](src/main.ts).
+
+**Como obter as credenciais:**
+1. Acesse o [Google Cloud Console](https://console.cloud.google.com/)
+2. Vá em **IAM & Admin > Service Accounts**
+3. Crie ou selecione uma service account
+4. Crie uma chave JSON
+5. Minifique o JSON (remova espaços e quebras de linha)
+6. Cole o JSON completo na variável `GOOGLE_APPLICATION_CREDENTIALS_JSON`
+
+**Serviços utilizados:**
+- **Google Cloud Storage**: Upload e armazenamento de mídias (imagens, vídeos, áudios)
+- **Google Speech-to-Text**: Transcrição automática de áudios do WhatsApp
+- **Google Vertex AI**: Modelos de IA Generativa (Gemini 2.0, Gemini 2.5, DeepSeek, Llama)
+
+**Permissões necessárias para a service account:**
+- `Storage Object Admin` (para Google Cloud Storage)
+- `Cloud Speech Client` (para Speech-to-Text)
+- `Vertex AI User` (para Vertex AI/Gemini)
 
 ## 📊 Fluxo de Dados
 
