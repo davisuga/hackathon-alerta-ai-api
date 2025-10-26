@@ -414,6 +414,19 @@ export class WhatsAppWebhookService {
         historyResult.records,
       );
 
+      // 0.1. Extrair e atualizar perfil do usuário em background
+      const getUser = await this.mutateUserService.findOrCreateByPhone(
+        message.from,
+        contact.profile.name,
+      );
+      const userId = new Types.ObjectId(getUser?._id?.toString());
+
+      this.extractProfileService
+        .extractAndUpdateProfile(userId, text, formattedHistory)
+        .catch((err) =>
+          console.error('Profile extraction failed (non-blocking):', err),
+        );
+
       // 1. Gerar resposta com IA usando streaming
       const aiPrompt = this.promptService.getTextResponsePrompt(
         text,
