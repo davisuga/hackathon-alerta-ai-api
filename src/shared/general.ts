@@ -43,3 +43,9 @@ export function CalculateTimeBetweenDates(start: DateTime, end: DateTime) {
     seconds: Math.floor(diff.seconds),
   };
 }
+
+export const removeUndefinedFields = (obj: object) => {
+  return Object.fromEntries(
+    Object.entries(obj).filter(([, v]) => v !== undefined),
+  );
+};
