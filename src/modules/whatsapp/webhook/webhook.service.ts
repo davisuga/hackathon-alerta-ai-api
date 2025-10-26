@@ -357,6 +357,14 @@ export class WhatsAppWebhookService {
       await Promise.all(audioPromises);
 
       console.log(`${audioPromises.length} audio(s) sent to ${message.from}`);
+
+      // Salvar resposta no banco de dados
+      await this.mutateMessageService.updateReply(message.id, {
+        type: 'audio',
+        text: fullResponseText,
+        audioChunks: audioPromises.length,
+        timestamp: new Date().toISOString(),
+      });
     } catch (error) {
       console.error('Error responding with audio:', error);
 
@@ -446,6 +454,14 @@ export class WhatsAppWebhookService {
       console.log(
         `${textPromises.length} text message(s) sent to ${message.from}`,
       );
+
+      // Salvar resposta no banco de dados
+      await this.mutateMessageService.updateReply(message.id, {
+        type: 'text',
+        text: fullResponseText,
+        messageChunks: textPromises.length,
+        timestamp: new Date().toISOString(),
+      });
     } catch (error) {
       console.error('Error responding with text:', error);
 

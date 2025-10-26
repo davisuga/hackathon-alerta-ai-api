@@ -22,4 +22,18 @@ export class MutateMessageService {
 
     return await newMessage.save();
   }
+
+  async updateReply(messageId: string, reply: any) {
+    const message = await this.messageModel.findOne({
+      'message.id': messageId,
+    });
+
+    if (!message) {
+      console.log('Message not found for reply:', messageId);
+      return null;
+    }
+
+    message.reply = reply;
+    return await message.save();
+  }
 }
