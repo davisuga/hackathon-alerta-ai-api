@@ -34,6 +34,9 @@ export class MutateMessageService {
     }
 
     message.reply = reply;
-    return await message.save();
+
+    const update = await message.save();
+
+    return update;
   }
 }

@@ -23,6 +23,7 @@ import { Readable } from 'stream';
 import { GoogleVertexAiService } from 'src/shared/google/vertex-ai/vertex-ai.service';
 import { GoogleGenAiModelsEnum } from 'src/shared/google/vertex-ai/vertex-ai.interface';
 import { PromptService } from './prompt.service';
+import { PaginateMessageService } from 'src/modules/messages/paginate/paginate.service';
 
 @Injectable()
 export class WhatsAppWebhookService {
@@ -36,6 +37,7 @@ export class WhatsAppWebhookService {
     private googleTextToSpeechService: GoogleTextToSpeechService,
     private googleVertexAiService: GoogleVertexAiService,
     private promptService: PromptService,
+    private paginateMessageService: PaginateMessageService,
   ) {
     const envVars = {
       apiToken: 'META_TOKEN',
