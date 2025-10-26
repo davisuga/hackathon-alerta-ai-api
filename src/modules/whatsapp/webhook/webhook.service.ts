@@ -113,10 +113,11 @@ export class WhatsAppWebhookService {
     }
 
     if (message.type === 'image' && message.image) {
-      const localPath = await this.downloadMedia(
+      const mediaData = await this.client.getMedia(message.image.id);
+      const imagePath = await this.downloadMedia(
         message.image.id,
         message.id,
-        user._id as Types.ObjectId,
+        user,
       );
 
       await this.mutateMessageService.create({
@@ -127,8 +128,79 @@ export class WhatsAppWebhookService {
         message: {
           id: message.id,
           type: message.type,
-          body: localPath,
+          body: message.image.caption,
           timestamp: message.timestamp,
+          media: {
+            url: imagePath,
+            mimeType: mediaData.mime_type,
+          },
+        },
+        contact: {
+          name: contact.profile.name,
+          wa_id: contact.wa_id,
+        },
+        metadata: {
+          phone_number_id: metadata.phone_number_id,
+          display_phone_number: metadata.display_phone_number,
+        },
+      });
+    }
+
+    if (message.type === 'video' && message.video) {
+      const mediaData = await this.client.getMedia(message.video.id);
+      const videoPath = await this.downloadMedia(
+        message.video.id,
+        message.id,
+        user,
+      );
+
+      await this.mutateMessageService.create({
+        user,
+        provider: MessageProvider.WHATSAPP,
+        status: MessageStatus.RECEIVED,
+        phone: message.from,
+        message: {
+          id: message.id,
+          type: message.type,
+          body: message.video.caption,
+          timestamp: message.timestamp,
+          media: {
+            url: videoPath,
+            mimeType: mediaData.mime_type,
+          },
+        },
+        contact: {
+          name: contact.profile.name,
+          wa_id: contact.wa_id,
+        },
+        metadata: {
+          phone_number_id: metadata.phone_number_id,
+          display_phone_number: metadata.display_phone_number,
+        },
+      });
+    }
+
+    if (message.type === 'audio' && message.audio) {
+      const mediaData = await this.client.getMedia(message.audio.id);
+      const audioPath = await this.downloadMedia(
+        message.audio.id,
+        message.id,
+        user,
+      );
+
+      await this.mutateMessageService.create({
+        user,
+        provider: MessageProvider.WHATSAPP,
+        status: MessageStatus.RECEIVED,
+        phone: message.from,
+        message: {
+          id: message.id,
+          type: message.type,
+          timestamp: message.timestamp,
+          media: {
+            url: audioPath,
+            mimeType: mediaData.mime_type,
+          },
         },
         contact: {
           name: contact.profile.name,

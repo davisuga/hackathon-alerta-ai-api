@@ -9,8 +9,12 @@ export interface IMutateMessageCreate {
   message: {
     id: string;
     type: string;
-    body: string;
+    body?: string;
     timestamp: string;
+    media?: {
+      url: string;
+      mimeType: string;
+    };
   };
   contact?: {
     name: string;
