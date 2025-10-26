@@ -118,6 +118,10 @@ export class WhatsAppWebhookService {
           display_phone_number: metadata.display_phone_number,
         },
       });
+
+      // Responder com texto (usando IA)
+      await this.respondWithText(message, message.text.body, contact);
+      return; // Retorna aqui para não enviar a mensagem padrão "Ok!"
     }
 
     if (message.type === 'image' && message.image) {
@@ -256,28 +260,278 @@ export class WhatsAppWebhookService {
         contact.profile.name,
       );
 
-      // Usar streaming para respostas mais rápidas
-      let responseText = '';
+      // Usar streaming e processar com delimitador | para enviar mais rápido
+      let fullResponseText = '';
+      let currentChunk = '';
+      const DELIMITER = '|'; // Delimitador especial do prompt
+      const MIN_CHARS_PER_AUDIO = 30; // Mínimo: ~3 segundos de fala
+      const MAX_CHARS_PER_AUDIO = 200; // Máximo: ~13 segundos de fala
+      const audioPromises: Promise<void>[] = [];
+      let chunkIndex = 0;
+
       const aiStream = this.googleVertexAiService.generateContentStream(
         aiPrompt,
         GoogleGenAiModelsEnum.GEMINI_2_0_FLASH_001,
       );
 
-      for await (const chunk of aiStream) {
-        responseText += chunk.text;
+      await this.client.markMessageAsRead(message.id);
+
+      for await (const streamChunk of aiStream) {
+        fullResponseText += streamChunk.text;
+        currentChunk += streamChunk.text;
+
+        // Prioridade 1: Verificar se há delimitador |
+        if (currentChunk.includes(DELIMITER)) {
+          const parts = currentChunk.split(DELIMITER);
+
+          // Enviar todos os chunks completos (exceto o último que pode estar incompleto)
+          for (let i = 0; i < parts.length - 1; i++) {
+            const textToSend = parts[i].trim();
+            // Validar tamanho mínimo
+            if (textToSend && textToSend.length >= MIN_CHARS_PER_AUDIO) {
+              const promise = this.sendAudioChunk(
+                textToSend,
+                message.from,
+                message.id,
+                userId,
+                chunkIndex++,
+              );
+              audioPromises.push(promise);
+            } else if (textToSend) {
+              // Se for muito curto, juntar com o próximo chunk
+              currentChunk = textToSend + ' ' + parts[i + 1];
+              i++; // Pular o próximo já que juntamos
+            }
+          }
+
+          // Manter o último pedaço (pode estar incompleto)
+          currentChunk = parts[parts.length - 1];
+        }
+        // Prioridade 2: Fallback se não houver | e atingir limite de caracteres
+        else if (currentChunk.length >= MAX_CHARS_PER_AUDIO) {
+          const sentenceEnd = this.findSentenceEnd(currentChunk);
+
+          if (sentenceEnd > 0) {
+            const textToSend = currentChunk.substring(0, sentenceEnd).trim();
+            const remaining = currentChunk.substring(sentenceEnd).trim();
+
+            const promise = this.sendAudioChunk(
+              textToSend,
+              message.from,
+              message.id,
+              userId,
+              chunkIndex++,
+            );
+            audioPromises.push(promise);
+
+            currentChunk = remaining;
+          }
+        }
+      }
+
+      // Enviar último chunk se houver
+      if (currentChunk.trim()) {
+        const promise = this.sendAudioChunk(
+          currentChunk.trim(),
+          message.from,
+          message.id,
+          userId,
+          chunkIndex,
+        );
+        audioPromises.push(promise);
       }
 
       // Fallback se não houver resposta
-      if (!responseText.trim()) {
-        responseText = this.promptService.getOffTopicRedirectPrompt();
+      if (!fullResponseText.trim()) {
+        const fallbackText = this.promptService.getOffTopicRedirectPrompt();
+        await this.sendAudioChunk(
+          fallbackText,
+          message.from,
+          message.id,
+          userId,
+          0,
+        );
       }
 
-      // 2. Converter resposta em áudio (Text-to-Speech)
-      const audioBuffer =
-        await this.googleTextToSpeechService.synthesizeSpeech(responseText);
+      // Aguardar todos os áudios serem enviados
+      await Promise.all(audioPromises);
 
-      // 3. Upload do áudio para GCS
-      const responseAudioId = `response-${message.id}`;
+      console.log(`${audioPromises.length} audio(s) sent to ${message.from}`);
+    } catch (error) {
+      console.error('Error responding with audio:', error);
+
+      // Fallback: enviar resposta em texto se falhar
+      await this.client.sendMessage({
+        type: 'text',
+        to: message.from,
+        text: {
+          body: 'Desculpe, tive um problema ao processar sua mensagem de áudio.',
+        },
+        context: {
+          message_id: message.id,
+        },
+      });
+    }
+  }
+
+  private async respondWithText(
+    message: WebhookMessage,
+    text: string,
+    contact: WebhookContact,
+  ) {
+    try {
+      // 1. Gerar resposta com IA usando streaming
+      const aiPrompt = this.promptService.getTextResponsePrompt(
+        text,
+        contact.profile.name,
+      );
+
+      let fullResponseText = '';
+      let currentChunk = '';
+      const DELIMITER = '|';
+      const textPromises: Promise<void>[] = [];
+
+      const aiStream = this.googleVertexAiService.generateContentStream(
+        aiPrompt,
+        GoogleGenAiModelsEnum.GEMINI_2_0_FLASH_001,
+      );
+
+      await this.client.markMessageAsRead(message.id);
+
+      for await (const streamChunk of aiStream) {
+        fullResponseText += streamChunk.text;
+        currentChunk += streamChunk.text;
+
+        // Verificar se há delimitador |
+        if (currentChunk.includes(DELIMITER)) {
+          const parts = currentChunk.split(DELIMITER);
+
+          // Enviar todos os chunks completos
+          for (let i = 0; i < parts.length - 1; i++) {
+            const textToSend = parts[i].trim();
+            if (textToSend) {
+              const promise = this.sendTextMessage(
+                textToSend,
+                message.from,
+                message.id,
+              );
+              textPromises.push(promise);
+            }
+          }
+
+          // Manter o último pedaço
+          currentChunk = parts[parts.length - 1];
+        }
+      }
+
+      // Enviar último chunk se houver
+      if (currentChunk.trim()) {
+        const promise = this.sendTextMessage(
+          currentChunk.trim(),
+          message.from,
+          message.id,
+        );
+        textPromises.push(promise);
+      }
+
+      // Fallback se não houver resposta
+      if (!fullResponseText.trim()) {
+        const fallbackText = this.promptService.getOffTopicRedirectPrompt();
+        await this.sendTextMessage(fallbackText, message.from, message.id);
+      }
+
+      // Aguardar todas as mensagens serem enviadas
+      await Promise.all(textPromises);
+
+      console.log(
+        `${textPromises.length} text message(s) sent to ${message.from}`,
+      );
+    } catch (error) {
+      console.error('Error responding with text:', error);
+
+      // Fallback
+      await this.client.sendMessage({
+        type: 'text',
+        to: message.from,
+        text: { body: 'Desculpe, tive um problema ao processar sua mensagem.' },
+        context: {
+          message_id: message.id,
+        },
+      });
+    }
+  }
+
+  /**
+   * Envia uma mensagem de texto para o WhatsApp
+   */
+  private async sendTextMessage(
+    text: string,
+    to: string,
+    originalMessageId: string,
+  ): Promise<void> {
+    try {
+      await this.client.sendMessage({
+        type: 'text',
+        to,
+        text: { body: text },
+        context: {
+          message_id: originalMessageId,
+        },
+      });
+
+      console.log(`Text message sent: ${text.substring(0, 50)}...`);
+    } catch (error) {
+      console.error('Error sending text message:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Encontra o final da última frase completa no texto
+   */
+  private findSentenceEnd(text: string): number {
+    // Procura por: . ! ? seguido de espaço ou fim de string
+    const sentenceEnders = ['. ', '! ', '? ', '.\n', '!\n', '?\n'];
+    let lastEnd = -1;
+
+    for (const ender of sentenceEnders) {
+      const pos = text.lastIndexOf(ender);
+      if (pos > lastEnd) {
+        lastEnd = pos + ender.length;
+      }
+    }
+
+    // Se não encontrou nenhum, procura por vírgula
+    if (lastEnd === -1) {
+      const commaPos = text.lastIndexOf(', ');
+      if (commaPos > 0) {
+        lastEnd = commaPos + 2;
+      }
+    }
+
+    return lastEnd;
+  }
+
+  /**
+   * Envia um chunk de áudio para o WhatsApp
+   */
+  private async sendAudioChunk(
+    text: string,
+    to: string,
+    originalMessageId: string,
+    userId: Types.ObjectId,
+    chunkIndex: number,
+  ): Promise<void> {
+    try {
+      // 1. Converter texto em áudio (Text-to-Speech)
+      const audioBuffer = await this.googleTextToSpeechService.synthesizeSpeech(
+        text,
+        'pt-BR',
+        'pt-BR-Wavenet-A',
+      );
+
+      // 2. Upload do áudio para GCS
+      const responseAudioId = `response-${originalMessageId}-${chunkIndex}`;
       const filename = `${responseAudioId}.ogg`;
       const folderPath = `assets/${userId}/responses`;
 
@@ -303,46 +557,35 @@ export class WhatsAppWebhookService {
         filename,
         multerFile,
         IGoogleStorageBucket.HACKATHON_DEVS_IMPACTO,
-        false, // Não usar makePublic, vamos usar signed URL
+        false,
       );
 
-      // 4. Gerar signed URL (válida por 24 horas)
+      // 3. Gerar signed URL (válida por 24 horas)
       const signedUrl = await this.googleCloudStorageService.getSignedUrl(
         uploadResult.path,
         IGoogleStorageBucket.HACKATHON_DEVS_IMPACTO,
         false,
-        24 * 60 * 60 * 1000, // 24 horas
+        24 * 60 * 60 * 1000,
       );
 
-      // 5. Enviar áudio via WhatsApp
-      await this.client.markMessageAsRead(message.id);
-
+      // 4. Enviar áudio via WhatsApp
       await this.client.sendMessage({
         type: 'audio',
-        to: message.from,
+        to,
         audio: {
           link: signedUrl,
         },
         context: {
-          message_id: message.id,
+          message_id: originalMessageId,
         },
       });
 
-      console.log(`Audio response sent to ${message.from}: ${responseText}`);
+      console.log(
+        `Audio chunk ${chunkIndex} sent: ${text.substring(0, 50)}...`,
+      );
     } catch (error) {
-      console.error('Error responding with audio:', error);
-
-      // Fallback: enviar resposta em texto se falhar
-      await this.client.sendMessage({
-        type: 'text',
-        to: message.from,
-        text: {
-          body: 'Desculpe, tive um problema ao processar sua mensagem de áudio.',
-        },
-        context: {
-          message_id: message.id,
-        },
-      });
+      console.error(`Error sending audio chunk ${chunkIndex}:`, error);
+      throw error;
     }
   }
 

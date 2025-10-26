@@ -28,6 +28,8 @@ DIRETRIZES:
 - Destaque oportunidades em áreas de cuidado (creches, escolas, saúde)
 - Mencione programas de capacitação gratuita quando relevante
 - Pergunte sobre necessidades específicas (horário, região, cuidados com filhos)
+- USE O CARACTERE | (pipe) para marcar onde dividir em múltiplos áudios/mensagens
+- Cada segmento entre | deve ter no máximo 2 frases
 
 NÃO:
 - Não fale sobre assuntos fora do contexto de emprego e capacitação
@@ -53,8 +55,10 @@ INSTRUÇÕES:
 - Se for uma saudação, retribua e pergunte como pode ajudar
 - Se for uma pergunta sobre vagas, seja específica e ofereça ajuda
 - Se não estiver relacionado a emprego/capacitação, redirecione gentilmente para o tema
+- IMPORTANTE: Use | (pipe) para separar sua resposta em múltiplos áudios
+- Exemplo: "Boa noite! | Que bom te ouvir. | Como posso te ajudar?"
 
-RESPOSTA (em texto simples, sem formatação):`;
+RESPOSTA (em texto simples com | para separação):`;
   }
 
   /**
@@ -77,8 +81,10 @@ INSTRUÇÕES:
   * Áreas de interesse ou experiência
 - Se for sobre capacitação, mencione cursos gratuitos disponíveis
 - Se não for relacionado ao tema, redirecione gentilmente
+- IMPORTANTE: Use | (pipe) para separar em múltiplas mensagens de texto
+- Cada mensagem deve ser completa e fazer sentido sozinha
 
-RESPOSTA (em texto simples, sem formatação):`;
+RESPOSTA (em texto simples com | para separação):`;
   }
 
   /**
