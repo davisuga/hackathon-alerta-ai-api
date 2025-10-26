@@ -28,6 +28,10 @@ export class PaginateMessageService {
       query.status = { $in: parameters.status.filter(String) };
     }
 
+    if (parameters.phone) {
+      query.phone = parameters.phone;
+    }
+
     return { query };
   }
 

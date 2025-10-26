@@ -3,6 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Message } from '../messages.schema';
 import { Model } from 'mongoose';
 import { IMutateMessageCreate } from './mutate.interface';
+import { MessageStatus } from '../messages.enum';
 
 @Injectable()
 export class MutateMessageService {
@@ -34,6 +35,8 @@ export class MutateMessageService {
     }
 
     message.reply = reply;
+
+    message.status = MessageStatus.ANSWERED;
 
     const update = await message.save();
 

@@ -24,6 +24,7 @@ import { GoogleVertexAiService } from 'src/shared/google/vertex-ai/vertex-ai.ser
 import { GoogleGenAiModelsEnum } from 'src/shared/google/vertex-ai/vertex-ai.interface';
 import { PromptService } from './prompt.service';
 import { PaginateMessageService } from 'src/modules/messages/paginate/paginate.service';
+import { SortOrder } from 'src/shared/pagination';
 
 @Injectable()
 export class WhatsAppWebhookService {
@@ -256,10 +257,24 @@ export class WhatsAppWebhookService {
     contact: WebhookContact,
   ) {
     try {
+      // 0. Buscar histórico de conversa (últimas 5 mensagens respondidas)
+      const historyResult = await this.paginateMessageService.execute({
+        phone: message.from,
+        status: [MessageStatus.ANSWERED],
+        limit: 5,
+        sort_by: 'created_at',
+        sort_order: SortOrder.desc,
+        page: 1,
+      });
+      const formattedHistory = this.promptService.formatConversationHistory(
+        historyResult.records,
+      );
+
       // 1. Gerar resposta com IA usando streaming para ser mais rápido
       const aiPrompt = this.promptService.getAudioResponsePrompt(
         transcription,
         contact.profile.name,
+        formattedHistory,
       );
 
       // Usar streaming e processar com delimitador | para enviar mais rápido
@@ -360,13 +375,18 @@ export class WhatsAppWebhookService {
 
       console.log(`${audioPromises.length} audio(s) sent to ${message.from}`);
 
-      // Salvar resposta no banco de dados
-      await this.mutateMessageService.updateReply(message.id, {
+      // Salvar resposta no banco de dados e atualizar status
+      const updatedMessage = await this.mutateMessageService.updateReply(message.id, {
         type: 'audio',
         text: fullResponseText,
         audioChunks: audioPromises.length,
         timestamp: new Date().toISOString(),
       });
+
+      if (updatedMessage) {
+        updatedMessage.status = MessageStatus.ANSWERED;
+        await updatedMessage.save();
+      }
     } catch (error) {
       console.error('Error responding with audio:', error);
 
@@ -390,10 +410,24 @@ export class WhatsAppWebhookService {
     contact: WebhookContact,
   ) {
     try {
+      // 0. Buscar histórico de conversa (últimas 5 mensagens respondidas)
+      const historyResult = await this.paginateMessageService.execute({
+        phone: message.from,
+        status: [MessageStatus.ANSWERED],
+        limit: 5,
+        sort_by: 'created_at',
+        sort_order: SortOrder.desc,
+        page: 1,
+      });
+      const formattedHistory = this.promptService.formatConversationHistory(
+        historyResult.records,
+      );
+
       // 1. Gerar resposta com IA usando streaming
       const aiPrompt = this.promptService.getTextResponsePrompt(
         text,
         contact.profile.name,
+        formattedHistory,
       );
 
       let fullResponseText = '';
@@ -457,13 +491,18 @@ export class WhatsAppWebhookService {
         `${textPromises.length} text message(s) sent to ${message.from}`,
       );
 
-      // Salvar resposta no banco de dados
-      await this.mutateMessageService.updateReply(message.id, {
+      // Salvar resposta no banco de dados e atualizar status
+      const updatedMessage = await this.mutateMessageService.updateReply(message.id, {
         type: 'text',
         text: fullResponseText,
         messageChunks: textPromises.length,
         timestamp: new Date().toISOString(),
       });
+
+      if (updatedMessage) {
+        updatedMessage.status = MessageStatus.ANSWERED;
+        await updatedMessage.save();
+      }
     } catch (error) {
       console.error('Error responding with text:', error);
 

@@ -21,6 +21,10 @@ export class PaginateMessageDto extends PaginateDto {
   @IsArray()
   @IsString({ each: true })
   user?: string[];
+
+  @IsOptional()
+  @IsString()
+  phone?: string;
 }
 
 export enum MessageAllowedSortFields {

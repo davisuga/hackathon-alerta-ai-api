@@ -56,18 +56,23 @@ NÃO:
   /**
    * Gera prompt para resposta a mensagem de áudio transcrita
    */
-  getAudioResponsePrompt(transcription: string, userName?: string): string {
+  getAudioResponsePrompt(transcription: string, userName?: string, conversationHistory?: string): string {
     const greeting = userName ? `Olá ${userName}!` : 'Olá!';
+
+    const historyContext = conversationHistory
+      ? `\nHISTÓRICO DA CONVERSA (últimas mensagens):\n${conversationHistory}\n`
+      : '';
 
     return `${this.baseContext}
 
 CONTEXTO: A usuária enviou uma mensagem por áudio.
-
-TRANSCRIÇÃO DO ÁUDIO: "${transcription}"
+${historyContext}
+MENSAGEM ATUAL (ÁUDIO): "${transcription}"
 
 INSTRUÇÕES:
 - Responda de forma BREVE (máximo 2-3 frases)
 - Seja acolhedora e mostre que você entendeu a mensagem
+- Use o histórico para dar continuidade à conversa e lembrar do que já foi dito
 - Se for uma saudação, retribua e pergunte como pode ajudar
 - Se for uma pergunta sobre vagas, seja específica e ofereça ajuda
 - Se não estiver relacionado a emprego/capacitação, redirecione gentilmente para o tema
@@ -80,16 +85,21 @@ RESPOSTA (em texto simples com | para separação):`;
   /**
    * Gera prompt para resposta a mensagem de texto
    */
-  getTextResponsePrompt(message: string, userName?: string): string {
+  getTextResponsePrompt(message: string, userName?: string, conversationHistory?: string): string {
+    const historyContext = conversationHistory
+      ? `\nHISTÓRICO DA CONVERSA (últimas mensagens):\n${conversationHistory}\n`
+      : '';
+
     return `${this.baseContext}
 
 CONTEXTO: A usuária enviou uma mensagem de texto.
-
-MENSAGEM: "${message}"
+${historyContext}
+MENSAGEM ATUAL (TEXTO): "${message}"
 
 INSTRUÇÕES:
 - Responda de forma clara e objetiva
 - Use até 4 frases se necessário (texto permite mais detalhes que áudio)
+- Use o histórico para dar continuidade à conversa e lembrar do que já foi dito
 - Se for sobre vagas, pergunte sobre:
   * Região de preferência
   * Horário disponível
@@ -208,5 +218,36 @@ RESPOSTA (em texto simples, sem formatação):`;
 Estou aqui para te ajudar a superar as barreiras e conseguir um trabalho! Posso te orientar sobre creches, benefícios (como Bolsa Família e Leve Leite) e vagas de emprego no CATe.
 
 Me conta: qual é a sua maior dificuldade hoje?`;
+  }
+
+  /**
+   * Formata histórico de mensagens para o contexto da IA
+   */
+  formatConversationHistory(messages: any[]): string {
+    if (!messages || messages.length === 0) {
+      return '';
+    }
+
+    // Reverter ordem (mais antiga primeiro)
+    const sortedMessages = [...messages].reverse();
+
+    return sortedMessages
+      .map((msg, index) => {
+        const timestamp = new Date(msg.createdAt).toLocaleString('pt-BR', {
+          day: '2-digit',
+          month: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+        });
+
+        // Mensagem da usuária
+        const userMessage = msg.message?.body || '[Mídia]';
+
+        // Resposta da Mainha (se houver)
+        const mainhaReply = msg.reply?.text ? `Mainha: ${msg.reply.text}` : '';
+
+        return `[${timestamp}] Usuária: ${userMessage}${mainhaReply ? `\n${mainhaReply}` : ''}`;
+      })
+      .join('\n\n');
   }
 }
