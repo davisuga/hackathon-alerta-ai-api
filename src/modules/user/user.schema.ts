@@ -11,10 +11,10 @@ export class User extends Document {
   @Prop({ required: false })
   name: string;
 
-  @Prop({ required: true, unique: true })
+  @Prop({ required: true })
   phone: string;
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);
 
-UserSchema.index({ phone: 1 }, { unique: true });
+UserSchema.index({ phone: 1 });

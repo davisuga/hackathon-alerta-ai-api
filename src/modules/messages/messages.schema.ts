@@ -64,7 +64,7 @@ export class Message extends Document {
 
 export const MessageSchema = SchemaFactory.createForClass(Message);
 
-MessageSchema.index({ 'message.id': 1, provider: 1 }, { unique: true });
+MessageSchema.index({ 'message.id': 1, provider: 1 });
 MessageSchema.index({ phone: 1, status: 1 });
 MessageSchema.index({ provider: 1, status: 1 });
 MessageSchema.index({ createdAt: -1 });

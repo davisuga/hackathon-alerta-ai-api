@@ -14,6 +14,7 @@ Mais informações sobre o CATE: https://cate.prefeitura.sp.gov.br/o-cate/
 - **Banco de Dados**: MongoDB (Mongoose)
 - **WhatsApp Business API**: `whatsapp-business` library
 - **Cloud Storage**: Google Cloud Storage
+- **Speech-to-Text**: Google Cloud Speech-to-Text
 - **Validação**: Validação automática de variáveis de ambiente
 
 ## 🏗️ Arquitetura
@@ -22,9 +23,14 @@ Mais informações sobre o CATE: https://cate.prefeitura.sp.gov.br/o-cate/
 
 #### 1. WhatsApp Webhook (`src/modules/whatsapp`)
 - Recebe webhooks do WhatsApp Business API
-- Processa mensagens de texto e imagens
+- Processa mensagens de múltiplos tipos:
+  - **Texto**: Salva diretamente
+  - **Imagem**: Upload para GCS + caption opcional
+  - **Vídeo**: Upload para GCS + caption opcional
+  - **Áudio**: Upload para GCS + transcrição automática
 - Validação tipada de payloads usando tipos da biblioteca `whatsapp-business`
-- Download e armazenamento local de mídias (imagens)
+- Upload automático de mídias para Google Cloud Storage
+- Organização por usuário: `assets/{userId}/{photos|videos|audios}/`
 - Marca mensagens como lidas automaticamente
 - Envia respostas automáticas
 
@@ -32,9 +38,11 @@ Mais informações sobre o CATE: https://cate.prefeitura.sp.gov.br/o-cate/
 - **Schema**: Armazena histórico completo de mensagens
   - Provider (WHATSAPP)
   - Status (PENDING, RECEIVED, ANSWERED, IN_REVIEW)
-  - Usuário (referência)
+  - Usuário (referência ObjectId)
   - Telefone
-  - Conteúdo da mensagem (texto ou caminho da mídia)
+  - Mensagem com estrutura flexível:
+    - `body`: Texto, caption ou transcrição
+    - `media`: URL e mimeType (para imagem/vídeo/áudio)
   - Metadados de contato e WhatsApp Business
 - **Índices otimizados**:
   - Unique: `message.id + provider` (previne duplicatas)
@@ -48,13 +56,25 @@ Mais informações sobre o CATE: https://cate.prefeitura.sp.gov.br/o-cate/
   - Telefone (único, indexado)
 - **Find or Create**: Método `findOrCreateByPhone` usando `findOneAndUpdate` com upsert
 - Operações otimizadas com `.lean()` para melhor performance
+- Vinculação automática de mensagens ao usuário
 
 #### 4. Google Cloud Storage (`src/shared/google/cloud`)
-- Upload de arquivos para GCS
+- Upload de arquivos para GCS (imagens, vídeos, áudios)
+- Organização hierárquica: `assets/{userId}/{mediaType}/`
 - Geração de URLs assinadas
 - Download de arquivos
 - Health check
 - Configuração via JSON de credenciais no `.env`
+
+#### 5. Google Speech-to-Text (`src/shared/google/speech`)
+- Transcrição automática de áudios do WhatsApp
+- Suporte a português brasileiro (pt-BR)
+- Três métodos de transcrição:
+  - `transcribeAudio()`: De buffer direto
+  - `transcribeAudioFromUrl()`: De arquivo no GCS
+  - `transcribeLongAudio()`: Para áudios longos (assíncrono)
+- Pontuação automática habilitada
+- Integração direta com webhook de áudio
 
 ## 🔐 Variáveis de Ambiente
 
@@ -69,34 +89,59 @@ META_TEST_NUMBER=<numero_de_teste>
 MONGODB_URI=<connection_string>
 
 # Google Cloud (JSON minificado)
-GOOGLE_APPLICATION_CREDENTIALS={"type":"service_account",...}
+GOOGLE_APPLICATION_CREDENTIALS={"type":"service_account","project_id":"...","private_key":"...","client_email":"..."}
 ```
 
 ## 📊 Fluxo de Dados
 
-1. **Webhook recebe mensagem** → WhatsApp Business API
-2. **Validação de tipos** → `Webhook` type do `whatsapp-business`
-3. **Busca/Cria usuário** → `MutateUserService.findOrCreateByPhone()`
-4. **Processa conteúdo**:
-   - **Texto**: Salva diretamente
-   - **Imagem**: Download com autenticação → Salva em `uploads/whatsapp/`
-5. **Salva no MongoDB** → `MutateMessageService.create()`
-6. **Resposta automática** → Marca como lida e responde
+### Mensagem de Texto
+1. Webhook recebe mensagem → WhatsApp Business API
+2. Validação de tipos → `Webhook` type
+3. Busca/Cria usuário → `findOrCreateByPhone()`
+4. Salva no MongoDB com `body` = texto
+5. Marca como lida e responde "Ok!"
+
+### Mensagem com Imagem/Vídeo
+1. Webhook recebe mensagem
+2. Busca/Cria usuário
+3. Download da mídia com autenticação Bearer
+4. Upload para GCS: `assets/{userId}/photos/{messageId}.jpg`
+5. Salva no MongoDB:
+   - `body` = caption (se existir)
+   - `media.url` = caminho no GCS
+   - `media.mimeType` = tipo da mídia
+6. Marca como lida e responde
+
+### Mensagem com Áudio
+1. Webhook recebe mensagem
+2. Busca/Cria usuário
+3. Download do áudio com autenticação
+4. Upload para GCS: `assets/{userId}/audios/{messageId}.ogg`
+5. **Transcrição automática** usando Google Speech-to-Text
+6. Salva no MongoDB:
+   - `body` = transcrição em texto
+   - `media.url` = caminho do áudio no GCS
+   - `media.mimeType` = audio/ogg
+7. Marca como lida e responde
 
 ## 🗃️ Estrutura de Banco de Dados
 
 ### Collection: `messages`
 ```typescript
 {
-  user: ObjectId,           // Ref para users
+  user: ObjectId,              // Ref para users
   provider: 'WHATSAPP',
   status: 'RECEIVED',
   phone: '5511999999999',
   message: {
-    id: 'wamid.xxx',        // ID único do WhatsApp
-    type: 'text',
-    body: 'conteúdo',
-    timestamp: '1234567890'
+    id: 'wamid.xxx',           // ID único do WhatsApp
+    type: 'text|image|video|audio',
+    body?: 'texto ou transcrição',  // Opcional
+    timestamp: '1234567890',
+    media?: {                   // Presente em image/video/audio
+      url: 'assets/userId/photos/xxx.jpg',
+      mimeType: 'image/jpeg'
+    }
   },
   contact: {
     name: 'Nome do Usuário',
@@ -112,7 +157,8 @@ GOOGLE_APPLICATION_CREDENTIALS={"type":"service_account",...}
 ### Collection: `users`
 ```typescript
 {
-  phone: '5511999999999',   // Unique index
+  _id: ObjectId,
+  phone: '5511999999999',      // Unique index
   name: 'Nome do Usuário'
 }
 ```
@@ -121,13 +167,19 @@ GOOGLE_APPLICATION_CREDENTIALS={"type":"service_account",...}
 
 - ✅ Webhook do WhatsApp Business configurado e tipado
 - ✅ Processamento de mensagens de texto
-- ✅ Download e armazenamento de imagens
+- ✅ Upload de imagens para Google Cloud Storage
+- ✅ Upload de vídeos para Google Cloud Storage
+- ✅ Upload de áudios para Google Cloud Storage
+- ✅ **Transcrição automática de áudios** (Speech-to-Text)
+- ✅ Suporte a captions em imagens e vídeos
+- ✅ Organização de mídias por usuário e tipo
 - ✅ Gerenciamento automático de usuários por telefone
 - ✅ Histórico completo de mensagens no MongoDB
 - ✅ Índices otimizados para performance
 - ✅ Validação automática de variáveis de ambiente
 - ✅ Prevenção de duplicatas
 - ✅ Integração com Google Cloud Storage
+- ✅ Integração com Google Speech-to-Text
 - ✅ Respostas automáticas
 
 ## 📦 Instalação
@@ -161,11 +213,13 @@ $ pnpm run test:cov
 
 ## 📝 Próximos Passos
 
-- [ ] Integração com IA para análise de currículo
+- [ ] Integração com IA (OpenAI/Gemini) para análise de mensagens
+- [ ] Extração de informações de currículos (texto + imagens)
 - [ ] Matching inteligente com vagas do CAT
 - [ ] Fluxo conversacional completo
 - [ ] Dashboard para gestão de atendimentos
 - [ ] Relatórios e analytics
+- [ ] Notificações proativas sobre vagas
 
 ## 📄 Licença
 
