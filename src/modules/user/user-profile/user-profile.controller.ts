@@ -1,12 +1,22 @@
 import { Controller, Get, Query, NotFoundException } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiQuery } from '@nestjs/swagger';
 import { GetUserProfileService } from './get/get.service';
 import { UsersProfiles } from './user-profile.schema';
 
+@ApiTags('User Profile')
 @Controller('user-profile')
 export class UserProfileController {
   constructor(private getUserProfileService: GetUserProfileService) {}
 
   @Get()
+  @ApiOperation({
+    summary: 'Get user profile',
+    description: 'Query user profile by userId, document (CPF/RNE), or email. Returns normalized profile with all fields present (null if not available)'
+  })
+  @ApiQuery({ name: 'userId', required: false, description: 'MongoDB ObjectId of the user' })
+  @ApiQuery({ name: 'document', required: false, description: 'CPF or RNE (accepts with or without mask)' })
+  @ApiResponse({ status: 200, description: 'Profile found and returned with all fields normalized' })
+  @ApiResponse({ status: 404, description: 'Profile not found' })
   async getProfile(
     @Query('userId') userId?: string,
     @Query('document') document?: string,
