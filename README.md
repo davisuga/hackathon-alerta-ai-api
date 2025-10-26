@@ -119,10 +119,12 @@ Mais informações:
 - Health check na inicialização
 
 #### 7. Sistema de Prompts Especializados (`src/modules/whatsapp/webhook/prompt.service`)
-- **Mainha**: Assistente focada em mães e suas necessidades
+- **Mainha**: Assistente do CATe (Centro de Apoio ao Trabalho)
+- Identidade clara: trabalha NO CATe, NÃO é do CadÚnico ou CRAS
+- Foco em **vagas de emprego** e **cursos de capacitação**
 - Conhecimento sobre:
+  - CATe (Centro de Apoio ao Trabalho) - serviço principal
   - CRAS (Centros de Referência de Assistência Social)
-  - CATe (Centro de Apoio ao Trabalho)
   - CEI (Centros de Educação Infantil - creches)
   - Bolsa Creche / Primeira Infância
   - Programa Leve Leite
@@ -130,7 +132,10 @@ Mais informações:
 - Criação de planos de ação priorizados
 - Sistema de delimitador `|` para quebra inteligente de mensagens
 - Respostas em áudio e texto otimizadas
-- **Coleta de perfil conversacional**: Perguntas naturais e graduais para extrair informações
+- **Coleta de perfil conversacional**:
+  - Estratégia em 3 prioridades (essenciais → contexto → complementares)
+  - Perguntas naturais e graduais
+  - Linguagem inclusiva adaptada para baixa alfabetização
 
 #### 8. Perfil de Usuário (`src/modules/user/user-profile`)
 - **Schema completo** com todos os campos do formulário CATe:
@@ -143,11 +148,25 @@ Mais informações:
   - Programas sociais participando
   - Interesses e competências (6 categorias com subcategorias)
   - Completude do perfil (0-100%)
-- **Extração inteligente via IA**: Sistema automático que identifica e extrai dados do perfil durante conversas
+- **Extração inteligente via IA**:
+  - Sistema automático que identifica e extrai dados do perfil durante conversas
+  - Funciona em mensagens de texto e áudio
+  - Execução em background (não-bloqueante)
+  - Extração conservadora (apenas dados claramente mencionados)
 - **Middlewares de normalização**: Remove máscaras de CPF e telefones automaticamente
 - **API REST**: Endpoint `GET /user-profile` para consulta por userId, documento ou email
 - **Enums sincronizados**: Valores validados automaticamente via enums TypeScript
 - **Indexação otimizada**: Campos estratégicos indexados para buscas rápidas
+
+#### 9. Documentação Swagger (`/docs`)
+- **Swagger UI** disponível em `/docs`
+- Documentação completa de todos os endpoints:
+  - **User Profile**: Consulta de perfis
+  - **WhatsApp**: Webhook do WhatsApp Business
+  - **Health Check**: Status da aplicação
+  - **Recommended Jobs**: Vagas recomendadas
+- Decoradores `@ApiTags`, `@ApiOperation`, `@ApiResponse`, `@ApiQuery`
+- Exemplos de uso e descrições detalhadas
 
 ## 🔐 Variáveis de Ambiente
 
@@ -334,9 +353,10 @@ A aplicação cria automaticamente o arquivo de credenciais do Google Cloud a pa
 - ✅ **Síntese de voz em português brasileiro** (Text-to-Speech, voz feminina Wavenet)
 - ✅ **Sistema de streaming** para respostas rápidas
 - ✅ **Quebra inteligente de mensagens** com delimitador `|`
-- ✅ **Respostas em múltiplos áudios curtos** (até 13 segundos)
-- ✅ **Envio sequencial de áudios** para garantir ordem correta
+- ✅ **Respostas em múltiplos áudios curtos** (até 13 segundos cada)
+- ✅ **Envio sequencial de áudios** para garantir ordem correta (chunk 0, 1, 2...)
 - ✅ **Respostas em múltiplas mensagens de texto** (também com delimitador)
+- ✅ **MIN_CHARS_PER_AUDIO = 1** para respostas rápidas e dinâmicas
 - ✅ **Prompts especializados** focados em CRAS, CATe, CEI, benefícios
 - ✅ **Criação de planos de ação priorizados**
 - ✅ **Memória de conversa** usando últimas 5 mensagens para contexto
@@ -365,6 +385,12 @@ A aplicação cria automaticamente o arquivo de credenciais do Google Cloud a pa
 - ✅ Sistema de Signed URLs para segurança (24h de validade)
 - ✅ Upload organizado por usuário e tipo de mídia
 
+### Documentação
+- ✅ **Swagger/OpenAPI** disponível em `/docs`
+- ✅ Todos os endpoints documentados com exemplos
+- ✅ Schemas e tipos documentados
+- ✅ README completo e atualizado
+
 ## 📦 Instalação
 
 ```bash
@@ -381,6 +407,11 @@ $ pnpm run start:dev
 $ pnpm run start:prod
 ```
 
+Aplicação estará disponível em:
+- **API**: `http://localhost:3000`
+- **Swagger Docs**: `http://localhost:3000/docs`
+- **Health Check**: `http://localhost:3000`
+
 ## 🧪 Testes
 
 ```bash
@@ -396,6 +427,8 @@ $ pnpm run test:cov
 
 ## 🔌 API Endpoints
 
+📚 **Documentação completa disponível em**: `/docs` (Swagger UI)
+
 ### User Profile
 ```bash
 # Buscar perfil por userId
@@ -403,9 +436,6 @@ GET /user-profile?userId=<objectId>
 
 # Buscar perfil por documento (CPF ou RNE, aceita máscara)
 GET /user-profile?document=123.456.789-00
-
-# Buscar perfil por email
-GET /user-profile?email=usuario@email.com
 ```
 
 **Resposta**: Sempre retorna estrutura completa (campos não preenchidos = `null` ou `[]`)
@@ -430,6 +460,26 @@ GET /user-profile?email=usuario@email.com
 ```
 
 Se não encontrar: `404 Not Found`
+
+### WhatsApp Webhook
+```bash
+# Verificação do webhook (Meta)
+GET /api/whatsapp/webhook?hub.challenge=<token>
+
+# Receber mensagens do WhatsApp
+POST /api/whatsapp/webhook
+```
+
+### Health Check
+```bash
+GET /
+```
+
+### Recommended Jobs
+```bash
+# Buscar vagas recomendadas (paginado)
+GET /recommended-jobs?page=1&per_page=10
+```
 
 ## 📝 Próximos Passos
 
